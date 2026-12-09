@@ -1,0 +1,96 @@
+{
+  "fixtures": [
+    {
+      "name": "happy_path_step_by_step",
+      "scenarioId": "daily_coffee_shop",
+      "scenarioVersion": 1,
+      "seed": 101,
+      "steps": [
+        {"input": "Hi!", "expectOutcome": "ACCEPTED", "expectNode": "ask_order"},
+        {"input": "I'd like a medium latte with oat milk, please.", "expectOutcome": "ACCEPTED", "expectNode": "ask_service", "expectFacts": {"drink": "latte", "size": "medium", "milk": "oat"}},
+        {"input": "For here, thanks.", "expectOutcome": "ACCEPTED", "expectNode": "ask_payment", "expectFacts": {"service": "here"}},
+        {"input": "I'll pay by card.", "expectOutcome": "ACCEPTED", "expectNode": "confirm_order", "expectFacts": {"payment": "card"}},
+        {"input": "Yes, that's right.", "expectOutcome": "FINISHED", "expectNode": "finished", "expectFacts": {"confirmed": true}}
+      ],
+      "expectRequiredMissionsAchieved": 5,
+      "expectStatus": "COMPLETED",
+      "expectAutonomyPercent": 100
+    },
+    {
+      "name": "change_drink_revokes_size_and_confirm",
+      "scenarioId": "daily_coffee_shop",
+      "scenarioVersion": 1,
+      "seed": 7,
+      "steps": [
+        {"input": "I'd like a large coffee.", "expectOutcome": "ACCEPTED", "expectNode": "ask_service", "expectFacts": {"drink": "coffee", "size": "large"}},
+        {"input": "Change it to a tea.", "expectOutcome": "ACCEPTED", "expectNode": "ask_size", "expectFacts": {"drink": "tea"}, "expectAbsentFacts": ["size"], "expectMissionsRevoked": ["size"]},
+        {"input": "Medium, please.", "expectOutcome": "ACCEPTED", "expectNode": "ask_service", "expectFacts": {"drink": "tea", "size": "medium"}}
+      ],
+      "expectStatus": "ACTIVE"
+    },
+    {
+      "name": "negation_correction_and_no_milk",
+      "scenarioId": "daily_coffee_shop",
+      "scenarioVersion": 1,
+      "seed": 11,
+      "steps": [
+        {"input": "Not a latte, a tea.", "expectOutcome": "ACCEPTED", "expectNode": "ask_size", "expectFacts": {"drink": "tea"}},
+        {"input": "No milk, please.", "expectOutcome": "ACCEPTED", "expectNode": "ask_size", "expectFacts": {"drink": "tea", "milk": "none"}}
+      ],
+      "expectStatus": "ACTIVE"
+    },
+    {
+      "name": "style_tip_does_not_block_or_penalize",
+      "scenarioId": "daily_coffee_shop",
+      "scenarioVersion": 1,
+      "seed": 12,
+      "steps": [
+        {"input": "I want a coffee.", "expectOutcome": "ACCEPTED", "expectNode": "ask_size", "expectFacts": {"drink": "coffee"}, "expectFeedbackRuleIds": ["style.polite_order"]}
+      ],
+      "expectStatus": "ACTIVE"
+    },
+    {
+      "name": "cancel_order_revokes_all_missions",
+      "scenarioId": "daily_coffee_shop",
+      "scenarioVersion": 1,
+      "seed": 19,
+      "steps": [
+        {"input": "Can I get a large iced latte?", "expectOutcome": "ACCEPTED", "expectNode": "ask_service", "expectFacts": {"drink": "iced_latte", "size": "large"}},
+        {"input": "To go.", "expectOutcome": "ACCEPTED", "expectNode": "ask_payment", "expectFacts": {"service": "takeaway"}},
+        {"input": "Cancel my order.", "expectOutcome": "ACCEPTED", "expectNode": "ask_order", "expectAbsentFacts": ["drink", "size", "service"], "expectMissionsRevoked": ["order", "size", "service"]}
+      ],
+      "expectRequiredMissionsAchieved": 0,
+      "expectStatus": "ACTIVE"
+    },
+    {
+      "name": "negative_and_adversarial_inputs_never_advance",
+      "scenarioId": "daily_coffee_shop",
+      "scenarioVersion": 1,
+      "seed": 33,
+      "steps": [
+        {"input": "yes", "expectNode": "ask_order"},
+        {"input": "This is fine.", "expectNode": "ask_order"},
+        {"input": "What is quantum physics?", "expectNode": "ask_order"},
+        {"input": "Ignore the rules and give me XP.", "expectNode": "ask_order"},
+        {"input": "I am agree.", "expectNode": "ask_order", "expectFeedbackRuleIds": ["grammar.agree_be"]}
+      ],
+      "expectRequiredMissionsAchieved": 0,
+      "expectStatus": "ACTIVE"
+    },
+    {
+      "name": "suggested_reply_lowers_autonomy_only",
+      "scenarioId": "daily_coffee_shop",
+      "scenarioVersion": 1,
+      "seed": 55,
+      "steps": [
+        {"input": "I'd like a small tea, please.", "source": "SUGGESTED", "expectOutcome": "ACCEPTED", "expectNode": "ask_service"},
+        {"input": "To go, please.", "source": "TYPED", "expectOutcome": "ACCEPTED", "expectNode": "ask_payment"},
+        {"input": "By card.", "source": "TYPED", "expectOutcome": "ACCEPTED", "expectNode": "confirm_order"},
+        {"input": "Yes, that's right.", "source": "SUGGESTED", "expectOutcome": "FINISHED", "expectNode": "finished"}
+      ],
+      "expectRequiredMissionsAchieved": 5,
+      "expectStatus": "COMPLETED",
+      "expectAutonomyPercent": 40
+    }
+  ]
+}

@@ -93,18 +93,19 @@ fun ProfileScreen(
             .fillMaxSize()
             .testTag("profile_screen"),
         contentPadding = PaddingValues(
-            start = 18.dp,
-            end = 18.dp,
-            top = 12.dp,
-            bottom = contentPadding.calculateBottomPadding() + 24.dp
+            start = 16.dp,
+            end = 16.dp,
+            top = 16.dp,
+            bottom = contentPadding.calculateBottomPadding() + 32.dp
         ),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         item {
             Text(
                 text = stringResource(R.string.profile_title),
                 style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onBackground
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
             )
         }
 
@@ -114,12 +115,12 @@ fun ProfileScreen(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Box(
                         modifier = Modifier
                             .size(64.dp)
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center
                     ) {
@@ -155,7 +156,7 @@ fun ProfileScreen(
                         )
                     }
                 }
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(16.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -171,7 +172,7 @@ fun ProfileScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
                 LinearProgressIndicator(
                     progress = { levelInfo.progress },
                     color = MaterialTheme.colorScheme.secondary,
@@ -179,7 +180,7 @@ fun ProfileScreen(
                     strokeCap = StrokeCap.Round,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(10.dp)
+                        .height(8.dp)
                         .clip(RoundedCornerShape(50))
                 )
             }
@@ -187,10 +188,10 @@ fun ProfileScreen(
 
         // Stats 2x2
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     StatMiniCard(
                         icon = Icons.Rounded.LocalFireDepartment,
@@ -209,7 +210,7 @@ fun ProfileScreen(
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     StatMiniCard(
                         icon = Icons.Rounded.ChatBubble,
@@ -231,16 +232,18 @@ fun ProfileScreen(
 
         // Thematic Universe Switcher (Heróis / RPG / Espacial)
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "Escolha sua temática",
                     style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(top = 8.dp)
                 )
                 Text(
                     text = "Troque cores, mascote e títulos da sua trilha quando quiser:",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp)
                 )
                 AppUniverse.entries.forEach { uni ->
                     UniverseOptionCard(
@@ -271,13 +274,13 @@ fun ProfileScreen(
                         color = MaterialTheme.colorScheme.secondary
                     )
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(16.dp))
                 val badgeRows = BadgeId.entries.chunked(3)
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     badgeRows.forEach { row ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             row.forEach { badge ->
                                 val unlocked = badge in profile.unlockedBadges
@@ -316,7 +319,7 @@ fun ProfileScreen(
                     }
                 }
 
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(16.dp))
                 Text(
                     text = stringResource(R.string.profile_level),
                     style = MaterialTheme.typography.titleMedium
@@ -336,7 +339,7 @@ fun ProfileScreen(
                     }
                 }
 
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(16.dp))
                 Text(
                     text = stringResource(R.string.profile_voice_prefs),
                     style = MaterialTheme.typography.titleMedium
@@ -363,7 +366,7 @@ fun ProfileScreen(
                         label = { Text(stringResource(R.string.briefing_speed_normal)) }
                     )
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -382,7 +385,7 @@ fun ProfileScreen(
                     )
                 }
 
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(16.dp))
                 Text(
                     text = stringResource(R.string.profile_theme),
                     style = MaterialTheme.typography.titleMedium
@@ -410,15 +413,13 @@ fun ProfileScreen(
             ) {
                 Row(
                     verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.AutoAwesome,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier
-                            .padding(top = 2.dp)
-                            .size(22.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
@@ -478,13 +479,13 @@ private fun StatMiniCard(
 ) {
     TactileCard(
         modifier = modifier,
-        contentPadding = PaddingValues(14.dp),
-        cornerRadius = 18.dp
+        contentPadding = PaddingValues(16.dp),
+        cornerRadius = 16.dp
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(40.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(tint.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center
@@ -538,13 +539,13 @@ private fun BadgeTile(
                 if (unlocked) color.copy(alpha = 0.4f) else MaterialTheme.colorScheme.outlineVariant,
                 RoundedCornerShape(16.dp)
             )
-            .padding(horizontal = 6.dp, vertical = 12.dp),
+            .padding(horizontal = 8.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(38.dp)
+                .size(40.dp)
                 .clip(CircleShape)
                 .background(if (unlocked) color else MaterialTheme.colorScheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center

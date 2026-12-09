@@ -97,15 +97,18 @@ fun ScenariosScreen(
             .fillMaxSize()
             .testTag("scenarios_screen"),
         contentPadding = PaddingValues(
-            start = 18.dp,
-            end = 18.dp,
-            top = 12.dp,
-            bottom = contentPadding.calculateBottomPadding() + 24.dp
+            start = 16.dp,
+            end = 16.dp,
+            top = 16.dp,
+            bottom = contentPadding.calculateBottomPadding() + 32.dp
         ),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(
+                modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(
                     text = stringResource(R.string.scenarios_title),
                     style = MaterialTheme.typography.headlineLarge,
@@ -225,18 +228,18 @@ fun ScenariosScreen(
             item {
                 TactileCard(
                     modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(28.dp)
+                    contentPadding = PaddingValues(24.dp)
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.SearchOff,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(44.dp)
+                            modifier = Modifier.size(48.dp)
                         )
                         Text(
                             text = stringResource(R.string.scenarios_empty_title),
@@ -247,11 +250,11 @@ fun ScenariosScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(8.dp))
                         TactileButton(
                             text = stringResource(R.string.scenarios_clear_filters),
                             onClick = onClearFilters,
-                            height = 46.dp,
+                            height = 48.dp,
                             modifier = Modifier.testTag("scenarios_clear_filters_btn")
                         )
                     }
@@ -291,7 +294,7 @@ private fun CategoryFilterPill(
                 RoundedCornerShape(50)
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -315,19 +318,19 @@ private fun ScenarioListCard(
 
     TactileCard(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(14.dp),
+        contentPadding = PaddingValues(16.dp),
         borderColor = if (isDailyChallenge) MaterialTheme.colorScheme.secondary.copy(alpha = 0.6f)
         else MaterialTheme.colorScheme.outline,
         onClick = onClick
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(width = 86.dp, height = 86.dp)
+                    .size(width = 88.dp, height = 88.dp)
                     .clip(RoundedCornerShape(16.dp))
                     .background(soft)
             ) {
@@ -340,10 +343,10 @@ private fun ScenarioListCard(
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(6.dp)
+                        .padding(8.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .background(accent.copy(alpha = 0.92f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = scenario.defaultAccent.shortLabel,
@@ -359,7 +362,7 @@ private fun ScenarioListCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
                         text = scenario.category.labelPt.uppercase(),
@@ -380,7 +383,7 @@ private fun ScenarioListCard(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
                                 .background(MaterialTheme.colorScheme.primaryContainer)
-                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.CheckCircle,
@@ -388,7 +391,7 @@ private fun ScenarioListCard(
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(12.dp)
                             )
-                            Spacer(Modifier.width(3.dp))
+                            Spacer(Modifier.width(4.dp))
                             Text(
                                 text = "$bestScore%",
                                 style = MaterialTheme.typography.labelSmall,
@@ -414,7 +417,7 @@ private fun ScenarioListCard(
                     overflow = TextOverflow.Ellipsis
                 )
 
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(4.dp))
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -423,7 +426,7 @@ private fun ScenarioListCard(
                     PersonaAvatar(
                         initials = scenario.personaInitials,
                         category = scenario.category,
-                        size = 22.dp
+                        size = 24.dp
                     )
                     Text(
                         text = scenario.personaName,
@@ -436,9 +439,9 @@ private fun ScenarioListCard(
                             imageVector = Icons.Rounded.Schedule,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(13.dp)
+                            modifier = Modifier.size(14.dp)
                         )
-                        Spacer(Modifier.width(2.dp))
+                        Spacer(Modifier.width(4.dp))
                         Text(
                             text = "${scenario.estimatedMinutes}m",
                             style = MaterialTheme.typography.labelSmall,

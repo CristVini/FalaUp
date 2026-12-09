@@ -109,12 +109,12 @@ fun RpgCharacterSheetHero(
             )
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(16.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Octagonal portrait medallion
             Box(
@@ -136,7 +136,7 @@ fun RpgCharacterSheetHero(
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = profile.displayName,
@@ -160,7 +160,7 @@ fun RpgCharacterSheetHero(
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
 
         // 3 Tabletop stat tiles
         Row(
@@ -184,7 +184,7 @@ fun RpgCharacterSheetHero(
             )
         }
 
-        Spacer(Modifier.height(11.dp))
+        Spacer(Modifier.height(16.dp))
 
         // Segmented antique brass XP bar
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -196,7 +196,6 @@ fun RpgCharacterSheetHero(
                     text = "EXPERIÊNCIA",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = CinzelFontFamily,
-                        fontSize = 10.sp,
                         letterSpacing = 0.8.sp
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -210,7 +209,7 @@ fun RpgCharacterSheetHero(
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(11.dp)
+                    .height(8.dp)
             ) {
                 val h = size.height
                 drawRect(color = ext.boardBg)
@@ -248,7 +247,7 @@ private fun RpgStatTile(
             .clip(shape)
             .background(ext.boardBg.copy(alpha = 0.72f))
             .border(1.dp, ext.inkBorder.copy(alpha = 0.6f), shape)
-            .padding(vertical = 6.dp, horizontal = 6.dp),
+            .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
@@ -257,12 +256,15 @@ private fun RpgStatTile(
                 fontFamily = CinzelFontFamily,
                 fontWeight = FontWeight.Bold
             ),
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1
         )
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.7.sp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.7.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -285,23 +287,28 @@ fun RpgTavernQuestBoard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("daily_goal_card"),
-        contentPadding = PaddingValues(14.dp)
+        contentPadding = PaddingValues(16.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            DailyGoalRing(completed = todayCount, goal = dailyGoal, size = 58.dp)
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            DailyGoalRing(completed = todayCount, goal = dailyGoal, size = 56.dp)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "Ritual Diário da Guilda",
-                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 15.5.sp),
-                        color = MaterialTheme.colorScheme.onSurface
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = CinzelFontFamily,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     if (remaining == 0) {
-                        Spacer(Modifier.width(5.dp))
+                        Spacer(Modifier.width(4.dp))
                         Icon(
                             imageVector = Icons.Rounded.CheckCircle,
                             contentDescription = null,
@@ -322,32 +329,33 @@ fun RpgTavernQuestBoard(
             }
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(16.dp))
 
         // Pinned tavern contract with crimson wax seal
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(CutCornerShape(7.dp))
+                .clip(CutCornerShape(8.dp))
                 .background(ext.boardBg)
-                .border(1.2.dp, RpgWaxCrimson.copy(alpha = 0.55f), CutCornerShape(7.dp))
-                .padding(horizontal = 11.dp, vertical = 9.dp),
+                .border(1.2.dp, RpgWaxCrimson.copy(alpha = 0.55f), CutCornerShape(8.dp))
+                .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             WaxSealEmblem(
-                size = 38.dp,
+                size = 40.dp,
                 color = RpgWaxCrimson,
                 icon = Icons.Rounded.Casino
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "CONTRATO DO DIA • +${GamificationRules.DAILY_CHALLENGE_BONUS_XP} XP",
+                    text = "CONTRATO • +${GamificationRules.DAILY_CHALLENGE_BONUS_XP} XP",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 9.5.sp,
                         letterSpacing = 0.5.sp
                     ),
-                    color = RpgWaxCrimson
+                    color = RpgWaxCrimson,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = dailyChallenge.titlePt,
@@ -363,9 +371,9 @@ fun RpgTavernQuestBoard(
                 containerColor = RpgWaxCrimson,
                 ledgeColor = ext.secondaryLedge,
                 contentColor = Color.White,
-                height = 36.dp,
+                height = 44.dp,
                 modifier = Modifier
-                    .width(86.dp)
+                    .width(88.dp)
                     .testTag("daily_challenge_start_button")
             )
         }
@@ -403,14 +411,14 @@ fun RpgActScrollHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Roman numeral diamond crest
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(48.dp)
                     .clip(CutCornerShape(12.dp))
                     .background(Color.Black.copy(alpha = 0.24f))
                     .border(1.5.dp, ext.goldStar, CutCornerShape(12.dp)),
@@ -426,19 +434,20 @@ fun RpgActScrollHeader(
                 )
             }
 
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = "ATO $roman • ${categoryLabel.uppercase()}",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = CinzelFontFamily,
-                        letterSpacing = 0.9.sp,
-                        fontSize = 10.sp
+                        letterSpacing = 0.9.sp
                     ),
-                    color = Color(0xFFFFEAB5)
+                    color = Color(0xFFFFEAB5),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
+                    style = MaterialTheme.typography.titleLarge,
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -562,8 +571,8 @@ fun TabletopMapTrail(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             scenarios.forEachIndexed { idx, scenario ->
                 val tokenOnLeft = (idx + unitIdx) % 2 == 0
@@ -578,7 +587,7 @@ fun TabletopMapTrail(
                         .clickable { onOpenScenario(scenario, isDaily) }
                         .testTag("trail_node_${scenario.id}"),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (tokenOnLeft) {
                         D20EncounterToken(
@@ -666,7 +675,7 @@ fun TabletopMapTrail(
             }
 
             if (unitIdx == 0) {
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
@@ -680,7 +689,7 @@ fun TabletopMapTrail(
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(8.dp))
                     UniverseMascot(universe = AppUniverse.RPG, size = 34.dp, animate = false)
                 }
             }
@@ -806,7 +815,7 @@ private fun D20EncounterToken(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .size(20.dp)
+                    .size(24.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surface)
                     .border(1.2.dp, ext.inkBorder, CircleShape),
@@ -815,8 +824,7 @@ private fun D20EncounterToken(
                 Text(
                     text = "$encounterNumber",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = CinzelFontFamily,
-                        fontSize = 10.sp
+                        fontFamily = CinzelFontFamily
                     ),
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -851,22 +859,23 @@ private fun PinnedQuestNote(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 9.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Brass pin dot + status label
                 Row(
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(7.dp)
+                            .size(8.dp)
                             .clip(CircleShape)
                             .background(
                                 when {
@@ -885,7 +894,6 @@ private fun PinnedQuestNote(
                             else -> "CD ${scenario.level.code}"
                         },
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 9.5.sp,
                             letterSpacing = 0.5.sp
                         ),
                         color = when {
@@ -893,13 +901,16 @@ private fun PinnedQuestNote(
                             isDaily -> RpgWaxCrimson
                             isCompleted -> ext.goldLedge
                             else -> MaterialTheme.colorScheme.onSurfaceVariant
-                        }
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 Text(
                     text = "+${scenario.baseXp} XP",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                    color = accent
+                    style = MaterialTheme.typography.labelSmall,
+                    color = accent,
+                    maxLines = 1
                 )
             }
 

@@ -1,0 +1,228 @@
+{
+  "schemaVersion": 1,
+  "version": "1.0.0",
+  "reviewedBy": "falaup-editorial",
+  "rules": [
+    {
+      "id": "grammar.agree_be",
+      "version": 1,
+      "kind": "grammar",
+      "severity": "suggestion",
+      "level": "A1_B2",
+      "patterns": [
+        {"tokens": ["i", "am", "agree"], "replacement": "I agree"},
+        {"tokens": ["i'm", "agree"], "replacement": "I agree"},
+        {"tokens": ["you", "are", "agree"], "replacement": "you agree"},
+        {"tokens": ["we", "are", "agree"], "replacement": "we agree"},
+        {"tokens": ["he", "is", "agree"], "replacement": "he agrees"},
+        {"tokens": ["she", "is", "agree"], "replacement": "she agrees"},
+        {"tokens": ["they", "are", "agree"], "replacement": "they agree"}
+      ],
+      "exceptions": [["agreed"]],
+      "explanationPt": "\"Agree\" já é um verbo em inglês; não use am/is/are antes dele.",
+      "positiveExamples": ["I am agree.", "I'm agree with you."],
+      "negativeExamples": ["I agree.", "We are agreed on the timeline."],
+      "reviewedBy": "falaup-editorial"
+    },
+    {
+      "id": "grammar.depend_on",
+      "version": 1,
+      "kind": "grammar",
+      "severity": "suggestion",
+      "level": "A1_B2",
+      "patterns": [
+        {"tokens": ["depends", "of"], "replacement": "depends on"},
+        {"tokens": ["depend", "of"], "replacement": "depend on"},
+        {"tokens": ["depending", "of"], "replacement": "depending on"}
+      ],
+      "exceptions": [],
+      "explanationPt": "Em inglês, o verbo \"depend\" usa a preposição \"on\" (depends on), não \"of\".",
+      "positiveExamples": ["It depends of you."],
+      "negativeExamples": ["It depends on you."],
+      "reviewedBy": "falaup-editorial"
+    },
+    {
+      "id": "grammar.information_uncountable",
+      "version": 1,
+      "kind": "grammar",
+      "severity": "suggestion",
+      "level": "A1_B2",
+      "patterns": [
+        {"tokens": ["informations"], "replacement": "information"},
+        {"tokens": ["an", "information"], "replacement": "a piece of information"}
+      ],
+      "exceptions": [],
+      "explanationPt": "\"Information\" é incontável em inglês; use sempre no singular (\"information\" ou \"some information\").",
+      "positiveExamples": ["I need informations."],
+      "negativeExamples": ["I need information."],
+      "reviewedBy": "falaup-editorial"
+    },
+    {
+      "id": "grammar.age_be",
+      "version": 1,
+      "kind": "grammar",
+      "severity": "suggestion",
+      "level": "A1_A2",
+      "patterns": [
+        {"tokens": ["i", "have", "{num}", "years", "old"], "replacement": "I'm {num} years old"},
+        {"tokens": ["i", "have", "{num}", "years"], "replacement": "I'm {num} years old"},
+        {"tokens": ["she", "has", "{num}", "years", "old"], "replacement": "she's {num} years old"},
+        {"tokens": ["he", "has", "{num}", "years", "old"], "replacement": "he's {num} years old"}
+      ],
+      "exceptions": [
+        ["years", "of", "experience"],
+        ["years", "experience"],
+        ["years", "working"],
+        ["years", "left"]
+      ],
+      "explanationPt": "Para falar idade em inglês usamos o verbo \"to be\" (I'm 25 years old), e não \"have\".",
+      "positiveExamples": ["I have 25 years old."],
+      "negativeExamples": ["I'm 25 years old.", "I have 4 years of experience."],
+      "reviewedBy": "falaup-editorial"
+    },
+    {
+      "id": "grammar.explain_me",
+      "version": 1,
+      "kind": "grammar",
+      "severity": "suggestion",
+      "level": "A2_B2",
+      "patterns": [
+        {"tokens": ["explain", "me"], "replacement": "explain to me"},
+        {"tokens": ["explained", "me"], "replacement": "explained to me"}
+      ],
+      "exceptions": [],
+      "explanationPt": "Após \"explain\", use \"to\" antes da pessoa: \"explain to me\" (não \"explain me\").",
+      "positiveExamples": ["Can you explain me the price?"],
+      "negativeExamples": ["Can you explain the price to me?"],
+      "reviewedBy": "falaup-editorial"
+    },
+    {
+      "id": "grammar.make_question",
+      "version": 1,
+      "kind": "grammar",
+      "severity": "suggestion",
+      "level": "A1_B1",
+      "patterns": [
+        {"tokens": ["make", "a", "question"], "replacement": "ask a question"},
+        {"tokens": ["make", "you", "a", "question"], "replacement": "ask you a question"},
+        {"tokens": ["making", "a", "question"], "replacement": "asking a question"}
+      ],
+      "exceptions": [],
+      "explanationPt": "Em inglês dizemos \"ask a question\" (fazer uma pergunta), e não \"make a question\".",
+      "positiveExamples": ["Can I make a question?"],
+      "negativeExamples": ["Can I ask a question?"],
+      "reviewedBy": "falaup-editorial"
+    },
+    {
+      "id": "grammar.people_is",
+      "version": 1,
+      "kind": "grammar",
+      "severity": "suggestion",
+      "level": "A1_B1",
+      "patterns": [
+        {"tokens": ["people", "is"], "replacement": "people are"},
+        {"tokens": ["people", "was"], "replacement": "people were"}
+      ],
+      "exceptions": [],
+      "explanationPt": "\"People\" é plural em inglês; use \"people are\" ou \"people were\".",
+      "positiveExamples": ["People is friendly here."],
+      "negativeExamples": ["People are friendly here."],
+      "reviewedBy": "falaup-editorial"
+    },
+    {
+      "id": "grammar.need_to_verb",
+      "version": 1,
+      "kind": "grammar",
+      "severity": "suggestion",
+      "level": "A1_B1",
+      "patterns": [
+        {"tokens": ["need", "{verb_inf}"], "replacement": "need to {verb_inf}"},
+        {"tokens": ["want", "{verb_inf}"], "replacement": "want to {verb_inf}"}
+      ],
+      "exceptions": [],
+      "explanationPt": "Entre \"need\"/\"want\" e outro verbo no infinitivo, use \"to\" (ex.: \"need to go\").",
+      "positiveExamples": ["I need go now."],
+      "negativeExamples": ["I need to go now."],
+      "reviewedBy": "falaup-editorial"
+    },
+    {
+      "id": "grammar.on_vacation",
+      "version": 1,
+      "kind": "grammar",
+      "severity": "suggestion",
+      "level": "A1_B1",
+      "patterns": [
+        {"tokens": ["in", "vacation"], "replacement": "on vacation"},
+        {"tokens": ["in", "holiday"], "replacement": "on holiday"}
+      ],
+      "exceptions": [],
+      "explanationPt": "A expressão correta em inglês é \"on vacation\" / \"on holiday\" (nunca \"in vacation\").",
+      "positiveExamples": ["I am here in vacation."],
+      "negativeExamples": ["I am here on vacation."],
+      "reviewedBy": "falaup-editorial"
+    },
+    {
+      "id": "grammar.listen_to",
+      "version": 1,
+      "kind": "grammar",
+      "severity": "suggestion",
+      "level": "A1_B1",
+      "patterns": [
+        {"tokens": ["listen", "music"], "replacement": "listen to music"},
+        {"tokens": ["listening", "music"], "replacement": "listening to music"},
+        {"tokens": ["listen", "podcasts"], "replacement": "listen to podcasts"},
+        {"tokens": ["listening", "podcasts"], "replacement": "listening to podcasts"}
+      ],
+      "exceptions": [],
+      "explanationPt": "O verbo \"listen\" exige a preposição \"to\" antes do objeto (\"listen to music\").",
+      "positiveExamples": ["I love listening music."],
+      "negativeExamples": ["I love listening to music."],
+      "reviewedBy": "falaup-editorial"
+    },
+    {
+      "id": "grammar.return_back",
+      "version": 1,
+      "kind": "grammar",
+      "severity": "info",
+      "level": "B1_C1",
+      "patterns": [
+        {"tokens": ["return", "back"], "replacement": "return"},
+        {"tokens": ["returned", "back"], "replacement": "returned"}
+      ],
+      "exceptions": [],
+      "explanationPt": "\"Return\" já significa voltar/devolver; não é necessário adicionar \"back\".",
+      "positiveExamples": ["I want to return back this jacket."],
+      "negativeExamples": ["I'd like to return this jacket."],
+      "reviewedBy": "falaup-editorial"
+    },
+    {
+      "id": "style.polite_order",
+      "version": 1,
+      "kind": "style",
+      "severity": "info",
+      "level": "A1_B2",
+      "patterns": [
+        {"tokens": ["i", "want", "a"], "replacement": "I'd like a"},
+        {"tokens": ["i", "want", "an"], "replacement": "I'd like an"},
+        {"tokens": ["i", "want", "the"], "replacement": "I'd like the"},
+        {"tokens": ["i", "want", "one"], "replacement": "I'd like one"},
+        {"tokens": ["i", "want", "two"], "replacement": "I'd like two"},
+        {"tokens": ["i", "want", "to", "order"], "replacement": "I'd like to order"},
+        {"tokens": ["i", "want", "to", "exchange"], "replacement": "I'd like to exchange"},
+        {"tokens": ["i", "want", "to", "check", "in"], "replacement": "I'd like to check in"},
+        {"tokens": ["give", "me", "a"], "replacement": "Could I have a"},
+        {"tokens": ["give", "me", "the"], "replacement": "Could I have the"}
+      ],
+      "exceptions": [
+        ["do", "not", "want"],
+        ["don't", "want"],
+        ["didn't", "want"],
+        ["not", "want"]
+      ],
+      "explanationPt": "Dica de estilo (não é erro gramatical): em atendimentos, \"I'd like…\" ou \"Could I have…\" soa mais educado do que \"I want…\".",
+      "positiveExamples": ["I want a coffee.", "Give me a latte."],
+      "negativeExamples": ["I'd like a coffee.", "I don't want a coffee."],
+      "reviewedBy": "falaup-editorial"
+    }
+  ]
+}

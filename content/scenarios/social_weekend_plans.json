@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 1,
+  "id": "social_weekend_plans",
+  "version": 1,
+  "titlePt": "Combinando saída com amigo",
+  "category": "social",
+  "level": "A1_A2",
+  "persona": {"id": "zoe", "name": "Zoe", "rolePt": "Amiga próxima", "formality": "casual"},
+  "initialNode": "ask_activity",
+  "openingReply": "opening",
+  "fallbackReply": "clarify_general",
+  "facts": {
+    "activity": {"type": "enum", "values": ["brunch", "park", "pizza", "beach"]},
+    "meet_time": {"type": "enum", "values": ["11am", "noon", "2pm", "4pm"]},
+    "backup": {"type": "enum", "values": ["museum", "movie", "coffee_indoor", "board_games"]},
+    "confirmed": {"type": "boolean"}
+  },
+  "entities": {
+    "activity": {
+      "brunch": ["brunch", "grabbing brunch", "breakfast"],
+      "park": ["park", "walk in the park", "picnic", "hike"],
+      "pizza": ["pizza", "pizza place", "new pizza"],
+      "beach": ["beach", "go to the beach"]
+    },
+    "meet_time": {
+      "11am": ["11 am", "eleven", "11 o clock", "11am", "morning"],
+      "noon": ["noon", "12 pm", "twelve", "12pm", "midday"],
+      "2pm": ["2 pm", "two", "2pm", "afternoon"],
+      "4pm": ["4 pm", "four", "4pm", "late afternoon"]
+    },
+    "backup": {
+      "museum": ["museum", "art museum", "gallery"],
+      "movie": ["movie", "watch a movie", "cinema", "theater"],
+      "coffee_indoor": ["coffee", "cafe", "coffee shop", "tea"],
+      "board_games": ["board games", "games", "hang out inside"]
+    }
+  },
+  "intents": [
+    {"id": "greet", "category": "greeting", "patterns": ["hey zoe", "hi zoe", "hi", "hello", "hey"], "requires": []},
+    {"id": "suggest_activity", "category": "normal", "patterns": ["how about {activity}", "let us do {activity}", "maybe {activity}", "i am in the mood for {activity}", "definitely {activity}", "{activity}"], "requires": ["activity"]},
+    {"id": "set_time", "category": "normal", "patterns": ["let us meet at {meet_time}", "around {meet_time}", "does {meet_time} work", "at {meet_time}", "{meet_time}"], "requires": ["meet_time"]},
+    {"id": "set_backup", "category": "normal", "patterns": ["if it rains {backup}", "we can check out the {backup}", "let us do {backup} instead", "{backup} instead", "{backup}"], "requires": ["backup"]},
+    {"id": "ask_help", "category": "help", "patterns": ["could you repeat that", "i do not understand", "help"], "requires": []},
+    {"id": "reset", "category": "cancel", "patterns": ["start over", "change plans"], "requires": []},
+    {"id": "confirm", "category": "normal", "patterns": ["yes", "see you saturday", "deal", "sounds good", "perfect", "sorted", "cant wait", "cannot wait"], "requires": []}
+  ],
+  "nodes": [
+    {
+      "id": "ask_activity",
+      "prompt": "ask_activity",
+      "clarifyPrompt": "clarify_activity",
+      "suggestions": [
+        {"en": "How about grabbing brunch on Saturday?", "pt": "Que tal tomar um brunch no sábado?"},
+        {"en": "Maybe trying that new pizza place!", "pt": "Talvez testar aquela pizzaria nova!"}
+      ]
+    },
+    {
+      "id": "ask_time",
+      "prompt": "ask_time",
+      "clarifyPrompt": "clarify_time",
+      "suggestions": [
+        {"en": "Let's meet around 11 AM!", "pt": "Vamos nos encontrar por volta das 11h!"},
+        {"en": "Does 2 PM work for you?", "pt": "Às 14h funciona para você?"}
+      ]
+    },
+    {
+      "id": "ask_backup",
+      "prompt": "ask_backup",
+      "clarifyPrompt": "clarify_backup",
+      "suggestions": [
+        {"en": "If it rains, we can check out the art museum instead.", "pt": "Se chover, podemos ir ao museu de arte."},
+        {"en": "Let's watch a movie instead!", "pt": "Vamos ver um filme em vez disso!"}
+      ]
+    },
+    {
+      "id": "confirm_plan",
+      "prompt": "confirm_plan",
+      "clarifyPrompt": "clarify_confirm",
+      "suggestions": [
+        {"en": "Deal! See you Saturday!", "pt": "Fechado! Até sábado!"},
+        {"en": "Sounds good, can't wait!", "pt": "Ótimo, mal posso esperar!"}
+      ]
+    },
+    {"id": "finished", "terminal": true, "prompt": "goodbye"}
+  ],
+  "transitions": [
+    {"id": "t_greet", "from": ["ask_activity"], "intent": "greet", "priority": 60, "actions": [], "next": "stay", "reply": "greet_reply"},
+    {"id": "t_reset", "from": ["ask_activity", "ask_time", "ask_backup", "confirm_plan"], "intent": "reset", "priority": 200, "actions": [{"op": "clear_fact", "key": "activity"}, {"op": "clear_fact", "key": "meet_time"}, {"op": "clear_fact", "key": "backup"}, {"op": "clear_fact", "key": "confirmed"}], "next": "ask_activity", "reply": "reset_reply"},
+    {"id": "t_act", "from": ["ask_activity", "ask_time", "ask_backup", "confirm_plan"], "intent": "suggest_activity", "priority": 120, "actions": [{"op": "set_fact", "key": "activity", "entity": "activity"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_time", "from": ["ask_activity", "ask_time", "ask_backup", "confirm_plan"], "intent": "set_time", "priority": 115, "actions": [{"op": "set_fact", "key": "meet_time", "entity": "meet_time"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_backup", "from": ["ask_time", "ask_backup", "confirm_plan"], "intent": "set_backup", "priority": 115, "when": {"has_fact": "activity"}, "actions": [{"op": "set_fact", "key": "backup", "entity": "backup"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_help", "from": ["ask_activity", "ask_time", "ask_backup", "confirm_plan"], "intent": "ask_help", "priority": 105, "actions": [], "next": "stay", "reply": "help_repeat", "alsoPromptCurrentNode": true},
+    {"id": "t_confirm", "from": ["confirm_plan"], "intent": "confirm", "priority": 120, "when": {"all": [{"has_fact": "activity"}, {"has_fact": "meet_time"}, {"has_fact": "backup"}]}, "actions": [{"op": "set_fact", "key": "confirmed", "value": true}], "next": "finished"}
+  ],
+  "nextMissing": [
+    {"fact": "activity", "node": "ask_activity"},
+    {"fact": "meet_time", "node": "ask_time"},
+    {"fact": "backup", "node": "ask_backup"}
+  ],
+  "whenAllPresent": "confirm_plan",
+  "responses": {
+    "opening": [{"id": "a", "en": "Hey! So glad it's almost the weekend. Are you up for hanging out this Saturday? What are you in the mood for?", "pt": "Ei! Que bom que já é quase fim de semana. Topa sair neste sábado? Do que você está a fim?"}],
+    "ask_activity": [{"id": "a", "en": "What should we do this Saturday — brunch, the park, pizza, or the beach?", "pt": "O que fazemos neste sábado — brunch, parque, pizza ou praia?"}],
+    "greet_reply": [{"id": "a", "en": "Hey! What are you in the mood for this Saturday?", "pt": "Oi! O que está a fim de fazer neste sábado?"}],
+    "ask_time": [{"id": "a", "en": "Ooh, yes, I'd love {activity}! What time works best for you?", "pt": "Oba, adoraria {activity}! Que horário fica melhor para você?"}],
+    "ask_backup": [{"id": "a", "en": "{meet_time} is perfect! The forecast says it might drizzle — what should our rain backup plan be?", "pt": "{meet_time} é perfeito! A previsão diz que pode garoar — qual deve ser nosso plano B para chuva?"}],
+    "confirm_plan": [{"id": "a", "en": "Awesome: {activity} at {meet_time}, and {backup} if it rains! Are we all set?", "pt": "Demais: {activity} às {meet_time}, e {backup} se chover! Combinado?"}],
+    "reset_reply": [{"id": "a", "en": "Totally fine! Let's rethink Saturday from scratch — what sounds fun?", "pt": "Tranquilo! Vamos repensar o sábado do zero — o que parece legal?"}],
+    "help_repeat": [{"id": "a", "en": "Sure thing, repeating!", "pt": "Claro, repetindo!"}],
+    "goodbye": [{"id": "a", "en": "Sorted! {activity} at {meet_time} (backup: {backup}). See you Saturday!", "pt": "Fechado! {activity} às {meet_time} (plano B: {backup}). Até sábado!"}],
+    "clarify_activity": [{"id": "a", "en": "Suggest brunch, park, pizza, or beach for Saturday.", "pt": "Sugira brunch, park, pizza ou beach para o sábado."}],
+    "clarify_time": [{"id": "a", "en": "Which time works best: 11 AM, noon, 2 PM, or 4 PM?", "pt": "Qual horário funciona melhor: 11 AM, noon, 2 PM ou 4 PM?"}],
+    "clarify_backup": [{"id": "a", "en": "For a rain backup, would you prefer a museum, movie, coffee shop, or board games?", "pt": "Como plano B de chuva, prefere museum, movie, coffee shop ou board games?"}],
+    "clarify_confirm": [{"id": "a", "en": "Say \"Deal!\" or \"See you Saturday!\" to lock in our plan.", "pt": "Diga \"Deal!\" ou \"See you Saturday!\" para fechar o plano."}],
+    "clarify_general": [{"id": "a", "en": "Wait, I didn't catch that — what do you think for Saturday?", "pt": "Espera, não entendi — o que você acha para o sábado?"}]
+  },
+  "labels": {
+    "activity": {
+      "brunch": {"en": "brunch", "pt": "brunch"},
+      "park": {"en": "a walk in the park", "pt": "caminhada no parque"},
+      "pizza": {"en": "pizza", "pt": "pizza"},
+      "beach": {"en": "the beach", "pt": "praia"}
+    },
+    "meet_time": {
+      "11am": {"en": "11 AM", "pt": "11h"},
+      "noon": {"en": "noon", "pt": "meio-dia"},
+      "2pm": {"en": "2 PM", "pt": "14h"},
+      "4pm": {"en": "4 PM", "pt": "16h"}
+    },
+    "backup": {
+      "museum": {"en": "the art museum", "pt": "museu de arte"},
+      "movie": {"en": "a movie", "pt": "cinema/filme"},
+      "coffee_indoor": {"en": "a cozy cafe", "pt": "cafeteria aconchegante"},
+      "board_games": {"en": "board games", "pt": "jogos de tabuleiro"}
+    }
+  },
+  "missions": [
+    {"id": "activity", "titlePt": "Sugerir atividade ou lugar", "required": true, "when": {"has_fact": "activity"}},
+    {"id": "time", "titlePt": "Combinar o horário", "required": true, "when": {"has_fact": "meet_time"}},
+    {"id": "backup", "titlePt": "Definir plano B se chover", "required": true, "when": {"has_fact": "backup"}},
+    {"id": "confirm", "titlePt": "Confirmar o encontro", "required": true, "when": {"fact_equals": {"key": "confirmed", "value": true}}}
+  ],
+  "feedbackRuleIds": ["grammar.depend_on", "grammar.agree_be", "grammar.need_to_verb"],
+  "targetVocabulary": ["brunch", "meet", "forecast", "backup plan", "museum", "deal"]
+}

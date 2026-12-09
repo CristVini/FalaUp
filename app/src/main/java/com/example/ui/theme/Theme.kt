@@ -350,12 +350,12 @@ fun buildShapes(universe: AppUniverse): Shapes = when (universe) {
     AppUniverse.HEROES -> Shapes(
         small = RoundedCornerShape(4.dp),
         medium = RoundedCornerShape(8.dp),
-        large = RoundedCornerShape(10.dp),
-        extraLarge = RoundedCornerShape(14.dp)
+        large = RoundedCornerShape(12.dp),
+        extraLarge = RoundedCornerShape(16.dp)
     )
     AppUniverse.RPG -> Shapes(
-        small = CutCornerShape(6.dp),
-        medium = CutCornerShape(10.dp),
+        small = CutCornerShape(4.dp),
+        medium = CutCornerShape(8.dp),
         large = CutCornerShape(12.dp),
         extraLarge = RoundedCornerShape(16.dp)
     )
@@ -363,8 +363,22 @@ fun buildShapes(universe: AppUniverse): Shapes = when (universe) {
         small = RoundedCornerShape(8.dp),
         medium = RoundedCornerShape(12.dp),
         large = RoundedCornerShape(16.dp),
-        extraLarge = RoundedCornerShape(20.dp)
+        extraLarge = RoundedCornerShape(24.dp)
     )
+}
+
+/**
+ * Single 8dp layout spacing scale (Snap to 8 / Group close / Pad big text).
+ * Use [micro] (4.dp) only for tight inline badge/pill padding where 8.dp would bloat compact chrome.
+ */
+object FalaUpSpacing {
+    val none = 0.dp
+    val micro = 4.dp
+    val sm = 8.dp       // tightly grouped items (title + subtitle, icon + label, chip gap)
+    val md = 16.dp      // screen edges, card internal padding, list item spacing
+    val lg = 24.dp      // separation between distinct sections & breathing room around big headings
+    val xl = 32.dp      // hero block spacing
+    val touch = 48.dp   // minimum accessible touch target
 }
 
 @Composable
@@ -412,4 +426,5 @@ fun FalaUpTheme(
 object FalaUpThemeTokens {
     val colors: FalaUpExtendedColors
         @Composable get() = LocalFalaUpColors.current
+    val spacing = FalaUpSpacing
 }

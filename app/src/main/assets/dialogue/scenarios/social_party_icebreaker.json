@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "id": "social_party_icebreaker",
+  "version": 1,
+  "titlePt": "Quebrando o gelo em festa",
+  "category": "social",
+  "level": "A1_A2",
+  "persona": {"id": "sam", "name": "Sam", "rolePt": "Amigo do anfitrião", "formality": "casual"},
+  "initialNode": "ask_connection",
+  "openingReply": "opening",
+  "fallbackReply": "clarify_general",
+  "facts": {
+    "connection": {"type": "enum", "values": ["work", "english_class", "college", "neighbors"]},
+    "city_stay": {"type": "enum", "values": ["two_years", "just_moved", "visiting", "born_here"]},
+    "music_reply": {"type": "enum", "values": ["count_me_in", "ask_style", "maybe"]},
+    "confirmed": {"type": "boolean"}
+  },
+  "entities": {
+    "connection": {
+      "work": ["work together", "worked together", "coworkers", "from work", "office"],
+      "english_class": ["english class", "class", "course", "studied together"],
+      "college": ["college", "university", "school", "roommates"],
+      "neighbors": ["neighbors", "same building", "live nearby"]
+    },
+    "city_stay": {
+      "two_years": ["two years", "couple of years", "a few years", "years ago"],
+      "just_moved": ["just moved", "recently", "few months", "new here"],
+      "visiting": ["visiting", "on vacation", "just visiting", "in vacation", "for a week"],
+      "born_here": ["born here", "whole life", "grew up here"]
+    },
+    "music_reply": {
+      "count_me_in": ["count me in", "love live music", "awesome", "i am in", "sounds awesome"],
+      "ask_style": ["what kind of band", "style of music", "what genre", "what band"],
+      "maybe": ["maybe", "let me check", "i might go", "sounds fun"]
+    }
+  },
+  "intents": [
+    {"id": "greet", "category": "greeting", "patterns": ["hi sam", "hey sam", "nice to meet you", "hi", "hello"], "requires": []},
+    {"id": "share_connection", "category": "normal", "patterns": ["we used to {connection}", "we met at {connection}", "we met in {connection}", "we are {connection}", "from {connection}", "{connection}"], "requires": ["connection"]},
+    {"id": "share_stay", "category": "normal", "patterns": ["i moved here {city_stay}", "i am {city_stay}", "i have lived here {city_stay}", "i was {city_stay}", "{city_stay}"], "requires": ["city_stay"]},
+    {"id": "react_music", "category": "normal", "patterns": ["{music_reply}", "that {music_reply}", "really cool {music_reply}"], "requires": ["music_reply"]},
+    {"id": "ask_help", "category": "help", "patterns": ["could you repeat that", "i do not understand", "help"], "requires": []},
+    {"id": "reset", "category": "cancel", "patterns": ["start over"], "requires": []},
+    {"id": "confirm", "category": "normal", "patterns": ["yes", "sure", "here is my instagram", "see you there", "thanks", "thank you", "sounds great", "no way"], "requires": []}
+  ],
+  "nodes": [
+    {
+      "id": "ask_connection",
+      "prompt": "ask_connection",
+      "clarifyPrompt": "clarify_connection",
+      "suggestions": [
+        {"en": "Hey Sam! We used to work together. How about you?", "pt": "Ei Sam! Trabalhávamos juntos. E você?"},
+        {"en": "We met at an English class last year!", "pt": "Nos conhecemos numa aula de inglês ano passado!"}
+      ]
+    },
+    {
+      "id": "ask_stay",
+      "prompt": "ask_stay",
+      "clarifyPrompt": "clarify_stay",
+      "suggestions": [
+        {"en": "I moved here about two years ago.", "pt": "Me mudei para cá há uns dois anos."},
+        {"en": "Just visiting on vacation!", "pt": "Só visitando de férias!"}
+      ]
+    },
+    {
+      "id": "ask_music",
+      "prompt": "ask_music",
+      "clarifyPrompt": "clarify_music",
+      "suggestions": [
+        {"en": "That sounds awesome! Count me in!", "pt": "Parece incrível! Pode contar comigo!"},
+        {"en": "What kind of band is it?", "pt": "Que estilo de banda é?"}
+      ]
+    },
+    {
+      "id": "confirm_ig",
+      "prompt": "confirm_ig",
+      "clarifyPrompt": "clarify_confirm",
+      "suggestions": [
+        {"en": "Sure, here is my Instagram!", "pt": "Claro, aqui está meu Instagram!"},
+        {"en": "Sounds great, thanks Sam!", "pt": "Ótimo, obrigado Sam!"}
+      ]
+    },
+    {"id": "finished", "terminal": true, "prompt": "goodbye"}
+  ],
+  "transitions": [
+    {"id": "t_greet", "from": ["ask_connection"], "intent": "greet", "priority": 60, "actions": [], "next": "stay", "reply": "greet_reply"},
+    {"id": "t_reset", "from": ["ask_connection", "ask_stay", "ask_music", "confirm_ig"], "intent": "reset", "priority": 200, "actions": [{"op": "clear_fact", "key": "connection"}, {"op": "clear_fact", "key": "city_stay"}, {"op": "clear_fact", "key": "music_reply"}, {"op": "clear_fact", "key": "confirmed"}], "next": "ask_connection", "reply": "reset_reply"},
+    {"id": "t_conn", "from": ["ask_connection", "ask_stay", "ask_music", "confirm_ig"], "intent": "share_connection", "priority": 120, "actions": [{"op": "set_fact", "key": "connection", "entity": "connection"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_stay", "from": ["ask_stay", "ask_music", "confirm_ig"], "intent": "share_stay", "priority": 115, "when": {"has_fact": "connection"}, "actions": [{"op": "set_fact", "key": "city_stay", "entity": "city_stay"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_music", "from": ["ask_music", "confirm_ig"], "intent": "react_music", "priority": 115, "when": {"has_fact": "city_stay"}, "actions": [{"op": "set_fact", "key": "music_reply", "entity": "music_reply"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_help", "from": ["ask_connection", "ask_stay", "ask_music", "confirm_ig"], "intent": "ask_help", "priority": 105, "actions": [], "next": "stay", "reply": "help_repeat", "alsoPromptCurrentNode": true},
+    {"id": "t_confirm", "from": ["confirm_ig"], "intent": "confirm", "priority": 120, "when": {"all": [{"has_fact": "connection"}, {"has_fact": "city_stay"}, {"has_fact": "music_reply"}]}, "actions": [{"op": "set_fact", "key": "confirmed", "value": true}], "next": "finished"}
+  ],
+  "nextMissing": [
+    {"fact": "connection", "node": "ask_connection"},
+    {"fact": "city_stay", "node": "ask_stay"},
+    {"fact": "music_reply", "node": "ask_music"}
+  ],
+  "whenAllPresent": "confirm_ig",
+  "responses": {
+    "opening": [{"id": "a", "en": "Hey! Great party, right? I'm Sam — how do you know Daniel?", "pt": "Ei! Festa ótima, né? Sou o Sam — como você conhece o Daniel?"}],
+    "ask_connection": [{"id": "a", "en": "How did you and Daniel meet?", "pt": "Como você e o Daniel se conheceram?"}],
+    "greet_reply": [{"id": "a", "en": "Nice to meet you! How do you know Daniel?", "pt": "Prazer em conhecer! Como você conhece o Daniel?"}],
+    "ask_stay": [{"id": "a", "en": "Oh, awesome ({connection})! Daniel and I were college roommates. Have you lived in this city for long?", "pt": "Ah, demais ({connection})! Eu e o Daniel dividimos quarto na faculdade. Você mora nessa cidade há muito tempo?"}],
+    "ask_music": [{"id": "a", "en": "Nice — {city_stay}! By the way, are you into live music? We're thinking of checking out a band next weekend.", "pt": "Legal — {city_stay}! Aliás, você curte música ao vivo? Estamos pensando em ver uma banda no próximo fim de semana."}],
+    "confirm_ig": [{"id": "a", "en": "Love it ({music_reply})! It's an indie funk band — super fun vibe. Want to swap Instagram before the cake comes out?", "pt": "Adorei ({music_reply})! É uma banda de indie funk — clima super divertido. Vamos trocar Instagram antes do bolo sair?"}],
+    "reset_reply": [{"id": "a", "en": "Haha, let's rewind! Hey, I'm Sam — how do you know Daniel?", "pt": "Haha, vamos voltar! Ei, sou o Sam — como você conhece o Daniel?"}],
+    "help_repeat": [{"id": "a", "en": "Music is a bit loud — repeating!", "pt": "A música está meio alta — repetindo!"}],
+    "goodbye": [{"id": "a", "en": "Got it! Great meeting you — let's grab a slice of cake!", "pt": "Salvei! Muito bom te conhecer — vamos pegar um pedaço de bolo!"}],
+    "clarify_connection": [{"id": "a", "en": "Did you meet Daniel through work, English class, college, or as neighbors?", "pt": "Você conheceu o Daniel no work, English class, college ou como neighbors?"}],
+    "clarify_stay": [{"id": "a", "en": "Have you been here two years, just moved, visiting, or born here?", "pt": "Você está aqui há two years, just moved, visiting ou born here?"}],
+    "clarify_music": [{"id": "a", "en": "Say \"Count me in!\", \"What kind of band is it?\", or \"Maybe\".", "pt": "Diga \"Count me in!\", \"What kind of band is it?\" ou \"Maybe\"."}],
+    "clarify_confirm": [{"id": "a", "en": "Say \"Sure\" or \"Here is my Instagram\" to wrap up.", "pt": "Diga \"Sure\" ou \"Here is my Instagram\" para encerrar."}],
+    "clarify_general": [{"id": "a", "en": "Sorry, the playlist got loud! Could you say that again?", "pt": "Desculpa, a música ficou alta! Pode repetir?"}]
+  },
+  "labels": {
+    "connection": {
+      "work": {"en": "from work", "pt": "do trabalho"},
+      "english_class": {"en": "from English class", "pt": "da aula de inglês"},
+      "college": {"en": "from college", "pt": "da faculdade"},
+      "neighbors": {"en": "as neighbors", "pt": "como vizinhos"}
+    },
+    "city_stay": {
+      "two_years": {"en": "about two years here", "pt": "uns dois anos aqui"},
+      "just_moved": {"en": "just moved here", "pt": "recém-chegado(a)"},
+      "visiting": {"en": "visiting", "pt": "de passagem"},
+      "born_here": {"en": "a local", "pt": "daqui mesmo"}
+    },
+    "music_reply": {
+      "count_me_in": {"en": "count you in", "pt": "pode contar com você"},
+      "ask_style": {"en": "curious about the band", "pt": "curioso(a) sobre a banda"},
+      "maybe": {"en": "a tentative yes", "pt": "um talvez animado"}
+    }
+  },
+  "missions": [
+    {"id": "connection", "titlePt": "Dizer como conhece o anfitrião", "required": true, "when": {"has_fact": "connection"}},
+    {"id": "stay", "titlePt": "Contar há quanto tempo está na cidade", "required": true, "when": {"has_fact": "city_stay"}},
+    {"id": "music", "titlePt": "Reagir ao convite da banda", "required": true, "when": {"has_fact": "music_reply"}},
+    {"id": "confirm", "titlePt": "Trocar contato com simpatia", "required": true, "when": {"fact_equals": {"key": "confirmed", "value": true}}}
+  ],
+  "feedbackRuleIds": ["grammar.on_vacation", "grammar.listen_to", "grammar.people_is", "grammar.age_be", "grammar.agree_be"],
+  "targetVocabulary": ["work together", "moved here", "live music", "count me in", "awesome"]
+}

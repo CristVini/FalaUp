@@ -8,12 +8,12 @@
     <string name="nav_notebook">Caderno</string>
     <string name="nav_profile">Perfil</string>
 
-    <!-- AI Demo Notice (when Firebase is declined) -->
-    <string name="ai_demo_badge">Modo exemplo</string>
-    <string name="ai_demo_notice_short">Respostas de exemplo — recursos de IA com Gemini exigem ativar o Firebase.</string>
-    <string name="ai_demo_notice_summary">Relatório de exemplo — a análise em tempo real com Gemini exige ativar o Firebase.</string>
-    <string name="ai_demo_profile_title">Modo local ativo</string>
-    <string name="ai_demo_profile_body">Seu progresso, ofensiva e frases estão salvos neste aparelho. O motor de conversa usa respostas de exemplo porque o Firebase não foi ativado.</string>
+    <!-- Engine & Legacy Notices -->
+    <string name="ai_demo_badge">Legado simulado</string>
+    <string name="ai_demo_notice_short">Sessão legada simulada.</string>
+    <string name="ai_demo_notice_summary">Registro legado simulado — salvo antes da migração para o motor determinístico offline.</string>
+    <string name="ai_demo_profile_title">Motor offline determinístico</string>
+    <string name="ai_demo_profile_body">As conversas rodam 100% offline neste aparelho com motor baseado em regras e cenários JSON validados (zero IA, sem nuvem). Seu progresso, ofensiva, evidências e revisões ficam salvos localmente.</string>
 
     <!-- Home -->
     <string name="home_greeting">Olá, %1$s!</string>
@@ -42,10 +42,12 @@
     <string name="scenarios_clear_filters">Limpar filtros</string>
 
     <!-- Briefing -->
-    <string name="briefing_missions_title">Suas 3 missões no diálogo</string>
+    <string name="briefing_missions_title">Objetivos do diálogo</string>
     <string name="briefing_warmup_title">Expressões de aquecimento</string>
     <string name="briefing_voice_title">Ajustes de voz</string>
     <string name="briefing_start_cta">Começar conversa</string>
+    <string name="briefing_resume_cta">Retomar conversa (%1$d turnos)</string>
+    <string name="briefing_restart_cta">Nova</string>
     <string name="briefing_accent_label">Sotaque</string>
     <string name="briefing_speed_label">Velocidade</string>
     <string name="briefing_speed_slow">Lenta (0.75x)</string>
@@ -54,9 +56,13 @@
     <!-- Roleplay -->
     <string name="roleplay_finish_btn">Avaliar</string>
     <string name="roleplay_missions_progress">%1$d/%2$d missões</string>
-    <string name="roleplay_tip_natural">Soou natural</string>
-    <string name="roleplay_tip_available">1 dica rápida</string>
-    <string name="roleplay_tip_better_label">Forma mais natural:</string>
+    <string name="roleplay_tip_natural">Nenhum erro detectado</string>
+    <string name="roleplay_tip_available">Dica gramatical</string>
+    <string name="roleplay_tip_style">Dica de estilo</string>
+    <string name="roleplay_tip_better_label">Sugestão de ajuste:</string>
+    <string name="roleplay_tip_style_label">Dica de estilo (sem penalidade):</string>
+    <string name="roleplay_retry_send">Tentar novamente</string>
+    <string name="roleplay_guided_notice">Modo guiado sugerido: use uma das opções abaixo ou encerre a sessão quando preferir.</string>
     <string name="roleplay_translate">Traduzir</string>
     <string name="roleplay_hide_translation">Ocultar</string>
     <string name="roleplay_listen">Ouvir</string>
@@ -82,15 +88,24 @@
     <!-- Summary -->
     <string name="summary_title">Resumo da conversa</string>
     <string name="summary_xp_earned">+%1$d XP ganhos!</string>
-    <string name="summary_metrics_title">Desempenho na fala</string>
-    <string name="summary_metric_fluency">Fluência</string>
-    <string name="summary_metric_grammar">Gramática</string>
-    <string name="summary_metric_vocabulary">Vocabulário</string>
-    <string name="summary_metric_naturalness">Naturalidade</string>
-    <string name="summary_missions_title">Missões do cenário</string>
-    <string name="summary_corrections_title">Antes e depois</string>
-    <string name="summary_user_said">Você disse</string>
-    <string name="summary_better_way">Forma mais natural</string>
+    <string name="summary_metrics_title">Avaliação da sessão</string>
+    <string name="summary_metric_mission">Desempenho da missão</string>
+    <string name="summary_metric_autonomy">Autonomia (sem sugestões)</string>
+    <string name="summary_metric_comprehension">Compreensão do motor (cobertura)</string>
+    <string name="summary_metric_unavailable">Indisponível</string>
+    <string name="summary_incomplete_badge">Sessão incompleta — objetivos pendentes não creditados</string>
+    <string name="summary_not_evaluated_notice">Pronúncia e fluência oral: não avaliadas nesta versão (motor determinístico offline). Esta pontuação mede apenas os objetivos do cenário e não equivale a certificação CEFR.</string>
+    <string name="summary_vocab_title">Vocabulário praticado</string>
+    <string name="summary_metric_fluency">Fluência (legado)</string>
+    <string name="summary_metric_grammar">Gramática (legado)</string>
+    <string name="summary_metric_vocabulary">Vocabulário (legado)</string>
+    <string name="summary_metric_naturalness">Naturalidade (legado)</string>
+    <string name="summary_missions_title">Objetivos do cenário</string>
+    <string name="summary_corrections_title">Feedback linguístico</string>
+    <string name="summary_correction_grammar_tag">Gramática</string>
+    <string name="summary_correction_style_tag">Estilo • sem penalidade</string>
+    <string name="summary_user_said">Trecho original</string>
+    <string name="summary_better_way">Sugestão</string>
     <string name="summary_useful_title">Expressões úteis para guardar</string>
     <string name="summary_practice_again">Praticar novamente</string>
     <string name="summary_back_home">Voltar ao Início</string>
@@ -117,7 +132,7 @@
     <string name="profile_daily_goal">Meta diária de conversas</string>
     <string name="profile_level">Nível de inglês preferido</string>
     <string name="profile_voice_prefs">Preferências de voz</string>
-    <string name="profile_autoplay">Reproduzir fala da IA automaticamente</string>
+    <string name="profile_autoplay">Reproduzir fala do personagem automaticamente</string>
     <string name="profile_theme">Aparência do app</string>
     <string name="profile_badges">Mural de conquistas</string>
 

@@ -1,0 +1,106 @@
+{
+  "packId": "falaup-core-v1",
+  "schemaVersion": 1,
+  "contentVersion": "1.0.0",
+  "minEngineVersion": "1.0.0",
+  "sharedRulesVersion": "1.0.0",
+  "changelog": "Pacote inicial v1 com todos os 16 cenários reais migrados para JSON declarativo validado e 12 regras revisadas de feedback linguístico.",
+  "scenarios": [
+    {
+      "id": "daily_coffee_shop",
+      "version": 1,
+      "file": "scenarios/daily_coffee_shop.json",
+      "sha256": "6b5790bcc0f88b2bf8f504287308869d9333b8c2d4a0514eed175ecd9a24a9dd"
+    },
+    {
+      "id": "daily_store_return",
+      "version": 1,
+      "file": "scenarios/daily_store_return.json",
+      "sha256": "f81651d77a036d9ec8aa03990ad7732fe289601df01eee322f3104071c6c39d7"
+    },
+    {
+      "id": "daily_doctor_visit",
+      "version": 1,
+      "file": "scenarios/daily_doctor_visit.json",
+      "sha256": "64fb07a545637ef9fb58918817c3d4b6394e2ce22af9d5f6ba6b636b4e969814"
+    },
+    {
+      "id": "daily_apartment_viewing",
+      "version": 1,
+      "file": "scenarios/daily_apartment_viewing.json",
+      "sha256": "29337069f25871215918df0d09697363a59fca48634bd7ed6616df1c404583d0"
+    },
+    {
+      "id": "travel_airport_checkin",
+      "version": 1,
+      "file": "scenarios/travel_airport_checkin.json",
+      "sha256": "bb264362dff21e1f5a27a8a97721c26ad79ff744c865eff2db951d42dbebe79b"
+    },
+    {
+      "id": "travel_hotel_issue",
+      "version": 1,
+      "file": "scenarios/travel_hotel_issue.json",
+      "sha256": "f84849c3caddf2c24c07bf1fcb670f4e46922460a4f1d0e215ab568bf585870c"
+    },
+    {
+      "id": "travel_restaurant_order",
+      "version": 1,
+      "file": "scenarios/travel_restaurant_order.json",
+      "sha256": "3a66cd5dc909d89ecf58f937cf230934d3b976c82906b803aed2755f0fadf2aa"
+    },
+    {
+      "id": "travel_immigration",
+      "version": 1,
+      "file": "scenarios/travel_immigration.json",
+      "sha256": "2204f77068d1ee34a1fe61ed64b76c900e1e9afc17b37ae776b2e93cf0437993"
+    },
+    {
+      "id": "work_job_interview",
+      "version": 1,
+      "file": "scenarios/work_job_interview.json",
+      "sha256": "cbb7245d2893919d3ebed4bb58ef1aacc490d7bc27c41ea052c8c098411de468"
+    },
+    {
+      "id": "work_daily_standup",
+      "version": 1,
+      "file": "scenarios/work_daily_standup.json",
+      "sha256": "f3af2b1ffe565c688e60c9d188be6223493ac23bd3ed46912156bd7df74389d0"
+    },
+    {
+      "id": "work_deadline_negotiation",
+      "version": 1,
+      "file": "scenarios/work_deadline_negotiation.json",
+      "sha256": "c20b0cc3e42a1368af162b52239e009383472fa656b6230e16dccfd18dd3048f"
+    },
+    {
+      "id": "work_networking",
+      "version": 1,
+      "file": "scenarios/work_networking.json",
+      "sha256": "d6eaa64d2ed476574b28ed82694328407477770e776ea1063ec63f79f554ddda"
+    },
+    {
+      "id": "social_party_icebreaker",
+      "version": 1,
+      "file": "scenarios/social_party_icebreaker.json",
+      "sha256": "85499e613186c366bad9ccbd9934649d9c8bb03b0330342874a6f7fe9ceb9314"
+    },
+    {
+      "id": "social_weekend_plans",
+      "version": 1,
+      "file": "scenarios/social_weekend_plans.json",
+      "sha256": "063195c93bb6a62ec9c6db137864ec9183fd4d2ed7f32bbf2d6814334e8fd58f"
+    },
+    {
+      "id": "social_small_talk",
+      "version": 1,
+      "file": "scenarios/social_small_talk.json",
+      "sha256": "b8c152b8024da919e86852fe68102764e716299b1eeb77df8b9d539971c8f230"
+    },
+    {
+      "id": "social_movies_hobbies",
+      "version": 1,
+      "file": "scenarios/social_movies_hobbies.json",
+      "sha256": "864c6385744ba6f165b2a326274d60da4e5bc9cadc6295041d8ed6e9df9e49ff"
+    }
+  ]
+}

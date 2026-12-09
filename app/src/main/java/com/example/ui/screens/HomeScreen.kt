@@ -99,10 +99,10 @@ fun HomeScreen(
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
-            top = 10.dp,
-            bottom = contentPadding.calculateBottomPadding() + 28.dp
+            top = 8.dp,
+            bottom = contentPadding.calculateBottomPadding() + 32.dp
         ),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
             // ── Top Adaptive HUD Bar ─────────────────────────────────────────
             item(key = "hud_bar") {
@@ -116,7 +116,7 @@ fun HomeScreen(
                         onClick = onOpenUniversePicker,
                         modifier = Modifier.testTag("home_universe_switch_pill")
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         StreakPill(
                             streak = effectiveStreak,
                             modifier = Modifier.testTag("home_streak_pill")
@@ -304,7 +304,7 @@ private fun LastSessionResumeCard(
     }
     TactileCard(
         onClick = onClick,
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("home_last_session_card")
@@ -331,10 +331,10 @@ private fun LastSessionResumeCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                StarRatingRow(stars = lastSession.stars, starSize = 15.dp)
+                StarRatingRow(stars = lastSession.stars, starSize = 16.dp)
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(RoundedCornerShape(8.dp))
                         .background(MaterialTheme.colorScheme.primaryContainer)
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {

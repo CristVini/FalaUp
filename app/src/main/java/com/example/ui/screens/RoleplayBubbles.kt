@@ -76,15 +76,15 @@ internal fun AiMessageBubble(
         PersonaAvatar(
             initials = scenario.personaInitials,
             category = scenario.category,
-            size = 34.dp,
-            modifier = Modifier.padding(top = 2.dp)
+            size = 32.dp,
+            modifier = Modifier.padding(top = 4.dp)
         )
         Spacer(Modifier.width(8.dp))
         Column(modifier = Modifier.widthIn(max = 320.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(start = 4.dp, bottom = 3.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
             ) {
                 Text(
                     text = scenario.personaName,
@@ -102,16 +102,16 @@ internal fun AiMessageBubble(
 
             Surface(
                 shape = RoundedCornerShape(
-                    topStart = 6.dp,
-                    topEnd = 20.dp,
-                    bottomStart = 20.dp,
-                    bottomEnd = 20.dp
+                    topStart = 4.dp,
+                    topEnd = 16.dp,
+                    bottomStart = 16.dp,
+                    bottomEnd = 16.dp
                 ),
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
                 tonalElevation = 1.dp
             ) {
-                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                Column(modifier = Modifier.padding(16.dp)) {
                     Text(
                         text = message.textEn,
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
@@ -135,10 +135,10 @@ internal fun AiMessageBubble(
                         }
                     }
 
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(8.dp))
 
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         MiniBubbleAction(
@@ -205,10 +205,10 @@ internal fun UserMessageBubble(
         Surface(
             modifier = Modifier.widthIn(max = 310.dp),
             shape = RoundedCornerShape(
-                topStart = 20.dp,
-                topEnd = 6.dp,
-                bottomStart = 20.dp,
-                bottomEnd = 20.dp
+                topStart = 16.dp,
+                topEnd = 4.dp,
+                bottomStart = 16.dp,
+                bottomEnd = 16.dp
             ),
             color = MaterialTheme.colorScheme.primary
         ) {
@@ -216,20 +216,20 @@ internal fun UserMessageBubble(
                 text = message.textEn,
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                 color = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.padding(horizontal = 15.dp, vertical = 11.dp)
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
             )
         }
 
         // Discrete per-turn tip chip (collapsed by default!)
         val tip = message.tip
         if (tip != null) {
-            Spacer(Modifier.height(5.dp))
+            Spacer(Modifier.height(4.dp))
             if (tip.severity == TipSeverity.NATURAL) {
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .background(MaterialTheme.colorScheme.primaryContainer)
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
@@ -260,7 +260,7 @@ internal fun UserMessageBubble(
                                 RoundedCornerShape(50)
                             )
                             .clickable(onClick = onToggleTip)
-                            .padding(horizontal = 11.dp, vertical = 5.dp)
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
                             .testTag("tip_chip_${message.id}"),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -272,11 +272,15 @@ internal fun UserMessageBubble(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            text = stringResource(R.string.roleplay_tip_available),
+                            text = if (tip.severity == TipSeverity.STYLE_TIP || tip.isStyleOnly) {
+                                stringResource(R.string.roleplay_tip_style)
+                            } else {
+                                stringResource(R.string.roleplay_tip_available)
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onTertiaryContainer
                         )
-                        Spacer(Modifier.width(2.dp))
+                        Spacer(Modifier.width(4.dp))
                         Icon(
                             imageVector = if (isTipExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                             contentDescription = null,
@@ -293,7 +297,7 @@ internal fun UserMessageBubble(
                         val tipSpeakId = "tip_${message.id}"
                         Surface(
                             modifier = Modifier
-                                .padding(top = 6.dp)
+                                .padding(top = 8.dp)
                                 .fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
                             color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f),
@@ -303,11 +307,15 @@ internal fun UserMessageBubble(
                             )
                         ) {
                             Column(
-                                modifier = Modifier.padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    text = stringResource(R.string.roleplay_tip_better_label),
+                                    text = if (tip.severity == TipSeverity.STYLE_TIP || tip.isStyleOnly) {
+                                        stringResource(R.string.roleplay_tip_style_label)
+                                    } else {
+                                        stringResource(R.string.roleplay_tip_better_label)
+                                    },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.tertiary
                                 )
@@ -366,10 +374,10 @@ private fun MiniBubbleAction(
     val fg = if (active) activeColor else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(bg)
             .clickable(onClick = onClick)
-            .padding(horizontal = if (label.isNotEmpty()) 8.dp else 7.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(

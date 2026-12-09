@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "id": "daily_doctor_visit",
+  "version": 1,
+  "titlePt": "Consulta médica rápida",
+  "category": "daily",
+  "level": "B1_B2",
+  "persona": {"id": "dr_patel", "name": "Dr. Patel", "rolePt": "Médico clínico", "formality": "polite"},
+  "initialNode": "ask_symptom",
+  "openingReply": "opening",
+  "fallbackReply": "clarify_general",
+  "facts": {
+    "symptom": {"type": "enum", "values": ["sore_throat", "fever", "cough", "headache"]},
+    "duration": {"type": "enum", "values": ["today", "yesterday", "two_days", "week"]},
+    "allergy": {"type": "enum", "values": ["none", "penicillin", "ibuprofen", "aspirin"]},
+    "confirmed": {"type": "boolean"}
+  },
+  "entities": {
+    "symptom": {
+      "sore_throat": ["sore throat", "throat hurts", "throat pain"],
+      "fever": ["fever", "slight fever", "mild fever", "temperature"],
+      "cough": ["cough", "coughing", "bad cough"],
+      "headache": ["headache", "body aches", "migraine", "head hurts"]
+    },
+    "duration": {
+      "today": ["today", "this morning", "few hours ago"],
+      "yesterday": ["yesterday", "last night", "since yesterday"],
+      "two_days": ["two days", "two days ago", "2 days", "three days", "couple of days"],
+      "week": ["a week", "five days", "almost a week", "since monday"]
+    },
+    "allergy": {
+      "none": ["no allergies", "not allergic", "none", "no medication allergies"],
+      "penicillin": ["penicillin", "allergic to penicillin"],
+      "ibuprofen": ["ibuprofen", "allergic to ibuprofen"],
+      "aspirin": ["aspirin", "allergic to aspirin"]
+    }
+  },
+  "intents": [
+    {"id": "greet", "category": "greeting", "patterns": ["hi doctor", "hello doctor", "hi", "hello", "good morning"], "requires": []},
+    {"id": "report_symptom", "category": "normal", "patterns": ["i have a {symptom}", "i have had a {symptom}", "i feel a {symptom}", "mostly a {symptom}", "my main symptom is {symptom}", "{symptom}"], "requires": ["symptom"]},
+    {"id": "report_duration", "category": "normal", "patterns": ["it started {duration}", "since {duration}", "for {duration}", "started {duration}", "{duration}"], "requires": ["duration"]},
+    {"id": "report_allergy", "category": "normal", "patterns": ["i have {allergy}", "i am {allergy}", "allergic to {allergy}", "{allergy}"], "requires": ["allergy"]},
+    {"id": "ask_treatment", "category": "lateral_question", "patterns": ["what should i take", "do i need a prescription", "how often should i take this", "which medicine", "pharmacy"], "requires": []},
+    {"id": "ask_help", "category": "help", "patterns": ["could you repeat that", "i do not understand", "help"], "requires": []},
+    {"id": "reset", "category": "cancel", "patterns": ["start over", "reset"], "requires": []},
+    {"id": "confirm", "category": "normal", "patterns": ["yes", "got it", "thank you doctor", "thank you", "thanks", "that is clear", "sounds good", "understood"], "requires": []}
+  ],
+  "nodes": [
+    {
+      "id": "ask_symptom",
+      "prompt": "ask_symptom",
+      "clarifyPrompt": "clarify_symptom",
+      "suggestions": [
+        {"en": "Hi Doctor. I have a sore throat and a slight fever.", "pt": "Oi doutor. Estou com dor de garganta e febre leve."},
+        {"en": "I have a bad headache.", "pt": "Estou com uma dor de cabeça forte."}
+      ]
+    },
+    {
+      "id": "ask_duration",
+      "prompt": "ask_duration",
+      "clarifyPrompt": "clarify_duration",
+      "suggestions": [
+        {"en": "It started two days ago.", "pt": "Começou há dois dias."},
+        {"en": "Since yesterday morning.", "pt": "Desde ontem de manhã."}
+      ]
+    },
+    {
+      "id": "ask_allergy",
+      "prompt": "ask_allergy",
+      "clarifyPrompt": "clarify_allergy",
+      "suggestions": [
+        {"en": "No allergies! What should I take?", "pt": "Nenhuma alergia! O que devo tomar?"},
+        {"en": "I'm not allergic to anything.", "pt": "Não sou alérgico a nada."}
+      ]
+    },
+    {
+      "id": "confirm_care",
+      "prompt": "confirm_care",
+      "clarifyPrompt": "clarify_confirm",
+      "suggestions": [
+        {"en": "Got it, thank you doctor!", "pt": "Entendi, obrigado doutor!"},
+        {"en": "Do I need a prescription?", "pt": "Preciso de receita médica?"}
+      ]
+    },
+    {"id": "finished", "terminal": true, "prompt": "goodbye"}
+  ],
+  "transitions": [
+    {"id": "t_greet", "from": ["ask_symptom"], "intent": "greet", "priority": 60, "actions": [], "next": "stay", "reply": "greet_reply"},
+    {"id": "t_reset", "from": ["ask_symptom", "ask_duration", "ask_allergy", "confirm_care"], "intent": "reset", "priority": 200, "actions": [{"op": "clear_fact", "key": "symptom"}, {"op": "clear_fact", "key": "duration"}, {"op": "clear_fact", "key": "allergy"}, {"op": "clear_fact", "key": "confirmed"}], "next": "ask_symptom", "reply": "reset_reply"},
+    {"id": "t_symptom", "from": ["ask_symptom", "ask_duration", "ask_allergy", "confirm_care"], "intent": "report_symptom", "priority": 120, "actions": [{"op": "set_fact", "key": "symptom", "entity": "symptom"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_duration", "from": ["ask_symptom", "ask_duration", "ask_allergy", "confirm_care"], "intent": "report_duration", "priority": 115, "actions": [{"op": "set_fact", "key": "duration", "entity": "duration"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_allergy", "from": ["ask_duration", "ask_allergy", "confirm_care"], "intent": "report_allergy", "priority": 120, "when": {"has_fact": "symptom"}, "actions": [{"op": "set_fact", "key": "allergy", "entity": "allergy"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_treatment", "from": ["ask_symptom", "ask_duration", "ask_allergy", "confirm_care"], "intent": "ask_treatment", "priority": 110, "actions": [], "next": "stay", "reply": "treatment_info", "alsoPromptCurrentNode": true},
+    {"id": "t_help", "from": ["ask_symptom", "ask_duration", "ask_allergy", "confirm_care"], "intent": "ask_help", "priority": 105, "actions": [], "next": "stay", "reply": "help_repeat", "alsoPromptCurrentNode": true},
+    {"id": "t_confirm", "from": ["confirm_care"], "intent": "confirm", "priority": 120, "when": {"all": [{"has_fact": "symptom"}, {"has_fact": "duration"}, {"has_fact": "allergy"}]}, "actions": [{"op": "set_fact", "key": "confirmed", "value": true}], "next": "finished"}
+  ],
+  "nextMissing": [
+    {"fact": "symptom", "node": "ask_symptom"},
+    {"fact": "duration", "node": "ask_duration"},
+    {"fact": "allergy", "node": "ask_allergy"}
+  ],
+  "whenAllPresent": "confirm_care",
+  "responses": {
+    "opening": [{"id": "a", "en": "Hello, please take a seat. I'm Dr. Patel. What brings you into the clinic today?", "pt": "Olá, por favor sente-se. Sou o Dr. Patel. O que te traz à clínica hoje?"}],
+    "ask_symptom": [{"id": "a", "en": "What symptoms have you been experiencing today?", "pt": "Quais sintomas você tem sentido hoje?"}],
+    "greet_reply": [{"id": "a", "en": "Hello! Tell me what symptoms brought you in today.", "pt": "Olá! Me conte quais sintomas trouxeram você hoje."}],
+    "ask_duration": [{"id": "a", "en": "I'm sorry to hear about the {symptom}. When did it start?", "pt": "Sinto muito pelo(a) {symptom}. Quando isso começou?"}],
+    "ask_allergy": [{"id": "a", "en": "Noted — {symptom} since {duration}. Do you have any medication allergies?", "pt": "Anotado — {symptom} desde {duration}. Você tem alergia a algum medicamento?"}],
+    "confirm_care": [{"id": "a", "en": "This looks like a mild viral infection (allergy note: {allergy}). Rest, drink plenty of fluids, and use over-the-counter lozenges. Does that plan sound clear?", "pt": "Parece uma infecção viral leve (registro de alergia: {allergy}). Descanse, beba bastante líquido e use pastilhas de farmácia. O plano ficou claro?"}],
+    "treatment_info": [{"id": "a", "en": "No prescription is needed here — over-the-counter lozenges every four to six hours, warm tea, and rest help most.", "pt": "Não é necessária receita médica — pastilhas de farmácia a cada 4 a 6 horas, chá morno e repouso costumam ajudar."}],
+    "reset_reply": [{"id": "a", "en": "Sure, let's review from the start. What symptoms are you having?", "pt": "Claro, vamos revisar do início. Quais sintomas você está sentindo?"}],
+    "help_repeat": [{"id": "a", "en": "Of course, let me repeat clearly.", "pt": "Claro, vou repetir com calma."}],
+    "goodbye": [{"id": "a", "en": "Take good care and come back if your {symptom} lasts more than three days. Wishing you a speedy recovery!", "pt": "Cuide-se bem e volte se o(a) {symptom} durar mais de três dias. Desejo uma rápida recuperação!"}],
+    "clarify_symptom": [{"id": "a", "en": "Please mention your main symptom: sore throat, fever, cough, or headache.", "pt": "Diga seu sintoma principal: sore throat, fever, cough ou headache."}],
+    "clarify_duration": [{"id": "a", "en": "When did the symptoms start — today, yesterday, two days ago, or a week ago?", "pt": "Quando começou — today, yesterday, two days ago ou a week ago?"}],
+    "clarify_allergy": [{"id": "a", "en": "Are you allergic to any medicine (for example penicillin, ibuprofen, aspirin, or say \"no allergies\")?", "pt": "Tem alergia a algum remédio (ex.: penicillin, ibuprofen, aspirin, ou diga \"no allergies\")?"}],
+    "clarify_confirm": [{"id": "a", "en": "Ask about medicine/prescription, or say \"Got it, thank you doctor\" to finish.", "pt": "Pergunte sobre o remédio/receita ou diga \"Got it, thank you doctor\" para encerrar."}],
+    "clarify_general": [{"id": "a", "en": "Could you repeat that briefly so I can note it accurately in your chart?", "pt": "Pode repetir brevemente para que eu anote corretamente no prontuário?"}]
+  },
+  "labels": {
+    "symptom": {
+      "sore_throat": {"en": "sore throat", "pt": "dor de garganta"},
+      "fever": {"en": "fever", "pt": "febre"},
+      "cough": {"en": "cough", "pt": "tosse"},
+      "headache": {"en": "headache", "pt": "dor de cabeça"}
+    },
+    "duration": {
+      "today": {"en": "today", "pt": "hoje"},
+      "yesterday": {"en": "yesterday", "pt": "ontem"},
+      "two_days": {"en": "two days ago", "pt": "dois dias atrás"},
+      "week": {"en": "about a week ago", "pt": "cerca de uma semana"}
+    },
+    "allergy": {
+      "none": {"en": "no known allergies", "pt": "nenhuma alergia conhecida"},
+      "penicillin": {"en": "penicillin allergy", "pt": "alergia a penicilina"},
+      "ibuprofen": {"en": "ibuprofen allergy", "pt": "alergia a ibuprofeno"},
+      "aspirin": {"en": "aspirin allergy", "pt": "alergia a aspirina"}
+    }
+  },
+  "missions": [
+    {"id": "symptom", "titlePt": "Descrever seus sintomas", "required": true, "when": {"has_fact": "symptom"}},
+    {"id": "duration", "titlePt": "Dizer há quanto tempo começaram", "required": true, "when": {"has_fact": "duration"}},
+    {"id": "allergy", "titlePt": "Informar sobre alergias a remédios", "required": true, "when": {"has_fact": "allergy"}},
+    {"id": "confirm", "titlePt": "Confirmar a orientação médica", "required": true, "when": {"fact_equals": {"key": "confirmed", "value": true}}}
+  ],
+  "feedbackRuleIds": ["grammar.age_be", "grammar.make_question", "grammar.explain_me", "grammar.need_to_verb", "grammar.information_uncountable"],
+  "targetVocabulary": ["sore throat", "fever", "cough", "started", "allergies", "prescription"]
+}

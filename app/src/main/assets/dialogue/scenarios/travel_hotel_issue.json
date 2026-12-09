@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 1,
+  "id": "travel_hotel_issue",
+  "version": 1,
+  "titlePt": "Problema na reserva do hotel",
+  "category": "travel",
+  "level": "B1_B2",
+  "persona": {"id": "oliver", "name": "Oliver", "rolePt": "Recepcionista de hotel", "formality": "formal"},
+  "initialNode": "ask_issue",
+  "openingReply": "opening",
+  "fallbackReply": "clarify_general",
+  "contextValues": {"roomNumber": "508", "breakfastHours": "7 to 10 AM", "checkoutTime": "11 AM"},
+  "facts": {
+    "bedType": {"type": "enum", "values": ["double", "queen", "king"]},
+    "roomPref": {"type": "enum", "values": ["quiet", "high_floor", "courtyard", "any"]},
+    "infoAsked": {"type": "enum", "values": ["breakfast", "wifi", "checkout"]},
+    "confirmed": {"type": "boolean"}
+  },
+  "entities": {
+    "bedType": {
+      "double": ["double bed", "double room", "double"],
+      "queen": ["queen bed", "queen room", "queen"],
+      "king": ["king bed", "king room", "king"]
+    },
+    "roomPref": {
+      "quiet": ["quiet room", "quiet", "less noise", "away from the street", "away from street", "silent"],
+      "high_floor": ["higher floor", "high floor", "top floor", "upper floor"],
+      "courtyard": ["courtyard", "garden view", "back of the hotel"],
+      "any": ["any room", "that sounds great", "either is fine", "sounds great", "yes please"]
+    },
+    "infoAsked": {
+      "breakfast": ["breakfast", "morning meal"],
+      "wifi": ["wifi", "wi fi", "internet", "password"],
+      "checkout": ["check out", "checkout", "leave tomorrow"]
+    }
+  },
+  "intents": [
+    {"id": "greet", "category": "greeting", "patterns": ["hi", "hello", "good evening", "good afternoon"], "requires": []},
+    {
+      "id": "report_bed_issue",
+      "category": "normal",
+      "patterns": [
+        "i booked a {bedType}",
+        "actually i booked a {bedType}",
+        "i requested a {bedType}",
+        "i reserved a {bedType}",
+        "my reservation is for a {bedType}",
+        "there is a mix up i booked a {bedType}",
+        "i think there is a mix up i requested a {bedType}",
+        "can i get a {bedType}",
+        "could i switch to a {bedType}",
+        "i would like a {bedType}",
+        "i want a {bedType}",
+        "{bedType} please",
+        "{bedType}"
+      ],
+      "requires": ["bedType"],
+      "aux": ["booking", "reservation", "mistake", "mix"]
+    },
+    {
+      "id": "set_room_pref",
+      "category": "normal",
+      "patterns": [
+        "{roomPref}",
+        "{roomPref} please",
+        "a {roomPref}",
+        "a {roomPref} would be lovely",
+        "a {roomPref} would be great",
+        "yes a {roomPref}",
+        "i prefer a {roomPref}",
+        "could i have a {roomPref}",
+        "switch to a {roomPref}",
+        "is there any chance i could switch to a {roomPref}",
+        "actually make it a {roomPref}"
+      ],
+      "requires": ["roomPref"]
+    },
+    {
+      "id": "ask_hotel_info",
+      "category": "normal",
+      "patterns": [
+        "what time is {infoAsked}",
+        "what time is {infoAsked} served",
+        "is {infoAsked} included",
+        "could i have the {infoAsked}",
+        "can i get the {infoAsked}",
+        "what about {infoAsked}",
+        "tell me about {infoAsked}",
+        "{infoAsked} please",
+        "{infoAsked}"
+      ],
+      "requires": ["infoAsked"]
+    },
+    {"id": "ask_extra_charge", "category": "lateral_question", "patterns": ["is there an extra charge", "is it free", "how much extra", "does it cost extra"], "requires": []},
+    {"id": "ask_help", "category": "help", "patterns": ["could you repeat that", "i do not understand", "repeat please", "help"], "requires": []},
+    {"id": "reset", "category": "cancel", "patterns": ["start over", "cancel my request"], "requires": []},
+    {"id": "confirm", "category": "normal", "patterns": ["yes", "thank you", "thank you oliver", "thank you so much", "thanks", "perfect", "that is all", "have a great evening", "all set"], "requires": []}
+  ],
+  "nodes": [
+    {
+      "id": "ask_issue",
+      "prompt": "ask_issue",
+      "clarifyPrompt": "clarify_issue",
+      "suggestions": [
+        {"en": "Actually, I booked a double bed. Could you check that?", "pt": "Na verdade, reservei cama de casal. Pode verificar?"},
+        {"en": "I requested a queen room, please.", "pt": "Eu pedi um quarto com cama queen, por favor."}
+      ]
+    },
+    {
+      "id": "ask_pref",
+      "prompt": "ask_pref",
+      "clarifyPrompt": "clarify_pref",
+      "suggestions": [
+        {"en": "A quiet room would be lovely, please.", "pt": "Um quarto silencioso seria ótimo, por favor."},
+        {"en": "A higher floor, please.", "pt": "Um andar mais alto, por favor."}
+      ]
+    },
+    {
+      "id": "ask_info",
+      "prompt": "ask_info",
+      "clarifyPrompt": "clarify_info",
+      "suggestions": [
+        {"en": "What time is breakfast served?", "pt": "Que horas o café da manhã é servido?"},
+        {"en": "Could I have the Wi-Fi password?", "pt": "Poderia me passar a senha do Wi-Fi?"}
+      ]
+    },
+    {
+      "id": "confirm_stay",
+      "prompt": "confirm_stay",
+      "clarifyPrompt": "clarify_confirm",
+      "suggestions": [
+        {"en": "Thank you so much for your help, Oliver!", "pt": "Muito obrigado pela ajuda, Oliver!"},
+        {"en": "That is all, have a great evening!", "pt": "É só isso, tenha uma ótima noite!"}
+      ]
+    },
+    {"id": "finished", "terminal": true, "prompt": "goodbye"}
+  ],
+  "transitions": [
+    {"id": "t_greet", "from": ["ask_issue"], "intent": "greet", "priority": 60, "actions": [], "next": "stay", "reply": "greet_reply"},
+    {"id": "t_reset", "from": ["ask_issue", "ask_pref", "ask_info", "confirm_stay"], "intent": "reset", "priority": 200, "actions": [{"op": "clear_fact", "key": "bedType"}, {"op": "clear_fact", "key": "roomPref"}, {"op": "clear_fact", "key": "infoAsked"}, {"op": "clear_fact", "key": "confirmed"}], "next": "ask_issue", "reply": "reset_reply"},
+    {"id": "t_bed", "from": ["ask_issue", "ask_pref", "ask_info", "confirm_stay"], "intent": "report_bed_issue", "priority": 120, "actions": [{"op": "set_fact", "key": "bedType", "entity": "bedType"}, {"op": "set_fact", "key": "roomPref", "entity": "roomPref", "optional": true}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_pref", "from": ["ask_pref", "ask_info", "confirm_stay"], "intent": "set_room_pref", "priority": 115, "when": {"has_fact": "bedType"}, "actions": [{"op": "set_fact", "key": "roomPref", "entity": "roomPref"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_info", "from": ["ask_pref", "ask_info", "confirm_stay"], "intent": "ask_hotel_info", "priority": 115, "when": {"has_fact": "bedType"}, "actions": [{"op": "set_fact", "key": "infoAsked", "entity": "infoAsked"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_charge", "from": ["ask_issue", "ask_pref", "ask_info", "confirm_stay"], "intent": "ask_extra_charge", "priority": 100, "actions": [], "next": "stay", "reply": "charge_info", "alsoPromptCurrentNode": true},
+    {"id": "t_help", "from": ["ask_issue", "ask_pref", "ask_info", "confirm_stay"], "intent": "ask_help", "priority": 105, "actions": [], "next": "stay", "reply": "help_repeat", "alsoPromptCurrentNode": true},
+    {"id": "t_confirm", "from": ["confirm_stay"], "intent": "confirm", "priority": 120, "when": {"all": [{"has_fact": "bedType"}, {"has_fact": "roomPref"}, {"has_fact": "infoAsked"}]}, "actions": [{"op": "set_fact", "key": "confirmed", "value": true}], "next": "finished"}
+  ],
+  "nextMissing": [
+    {"fact": "bedType", "node": "ask_issue"},
+    {"fact": "roomPref", "node": "ask_pref"},
+    {"fact": "infoAsked", "node": "ask_info"}
+  ],
+  "whenAllPresent": "confirm_stay",
+  "responses": {
+    "opening": [{"id": "a", "en": "Good evening and welcome to The Thames Hotel. I see your booking for three nights in a twin room. Shall I grab your key cards?", "pt": "Boa noite e bem-vindo ao The Thames Hotel. Vejo sua reserva para três noites em quarto com duas camas de solteiro. Posso pegar suas chaves?"}],
+    "ask_issue": [{"id": "a", "en": "Which bed type did you originally reserve — double, queen, or king?", "pt": "Qual tipo de cama você reservou originalmente — casal (double), queen ou king?"}],
+    "greet_reply": [{"id": "a", "en": "Good evening! Is the twin room correct for your booking?", "pt": "Boa noite! O quarto com duas camas de solteiro está correto na sua reserva?"}],
+    "ask_pref": [{"id": "a", "en": "I do apologise for the mix-up! I see your note for a {bedType}. Would you prefer a quiet room, a higher floor, or a courtyard view?", "pt": "Peço desculpas pela confusão! Vejo sua observação de {bedType}. Prefere um quarto silencioso, andar mais alto ou vista para o pátio?"}],
+    "ask_info": [{"id": "a", "en": "Wonderful — I've moved you to room {roomNumber} with a {bedType} ({roomPref}) at no extra charge. Would you like details about breakfast, Wi-Fi, or check-out?", "pt": "Maravilha — mudei você para o quarto {roomNumber} com {bedType} ({roomPref}), sem custo extra. Gostaria de informações sobre café da manhã, Wi-Fi ou check-out?"}],
+    "confirm_stay": [{"id": "a", "en": "Regarding {infoAsked}: breakfast is served {breakfastHours}, Wi-Fi code is inside your key folder, and check-out is at {checkoutTime}. Anything else I can help with?", "pt": "Sobre {infoAsked}: café da manhã das {breakfastHours}, senha do Wi-Fi no envelope da chave e check-out às {checkoutTime}. Posso ajudar em algo mais?"}],
+    "charge_info": [{"id": "a", "en": "No extra charge at all — since it was our booking mix-up, the upgrade is complimentary.", "pt": "Sem nenhum custo extra — como foi um engano nosso na reserva, o upgrade é cortesia."}],
+    "reset_reply": [{"id": "a", "en": "Of course, let's review your reservation again. What bed type did you book?", "pt": "Claro, vamos rever sua reserva. Qual tipo de cama você reservou?"}],
+    "help_repeat": [{"id": "a", "en": "Certainly, let me repeat that.", "pt": "Certamente, deixe-me repetir."}],
+    "goodbye": [{"id": "a", "en": "My pleasure! Here are your key cards for room {roomNumber}. Have a restful stay in London!", "pt": "O prazer é meu! Aqui estão as chaves do quarto {roomNumber}. Tenha uma ótima estadia em Londres!"}],
+    "clarify_issue": [{"id": "a", "en": "Sorry, could you confirm whether you booked a double, queen, or king bed?", "pt": "Desculpe, pode confirmar se reservou cama double, queen ou king?"}],
+    "clarify_pref": [{"id": "a", "en": "Would you prefer a quiet room, a higher floor, or a courtyard view?", "pt": "Você prefere um quarto silencioso (quiet room), andar alto (higher floor) ou vista pátio (courtyard)?"}],
+    "clarify_info": [{"id": "a", "en": "Feel free to ask about breakfast, Wi-Fi, or check-out time.", "pt": "Pode perguntar sobre café da manhã (breakfast), Wi-Fi ou horário de check-out."}],
+    "clarify_confirm": [{"id": "a", "en": "Say \"Thank you\" to collect your key cards, or let me know if you want to change the room.", "pt": "Diga \"Thank you\" para pegar as chaves ou avise se quiser mudar algo no quarto."}],
+    "clarify_general": [{"id": "a", "en": "I beg your pardon — could you rephrase that?", "pt": "Perdão — poderia reformular?"}]
+  },
+  "labels": {
+    "bedType": {
+      "double": {"en": "double bed", "pt": "cama de casal"},
+      "queen": {"en": "queen bed", "pt": "cama queen"},
+      "king": {"en": "king bed", "pt": "cama king"}
+    },
+    "roomPref": {
+      "quiet": {"en": "quiet room", "pt": "quarto silencioso"},
+      "high_floor": {"en": "higher floor", "pt": "andar mais alto"},
+      "courtyard": {"en": "courtyard view", "pt": "vista para o pátio"},
+      "any": {"en": "standard upgrade", "pt": "upgrade padrão"}
+    },
+    "infoAsked": {
+      "breakfast": {"en": "breakfast", "pt": "café da manhã"},
+      "wifi": {"en": "Wi-Fi", "pt": "Wi-Fi"},
+      "checkout": {"en": "check-out", "pt": "check-out"}
+    }
+  },
+  "missions": [
+    {"id": "bed", "titlePt": "Explicar o erro no tipo de cama", "required": true, "when": {"has_fact": "bedType"}},
+    {"id": "pref", "titlePt": "Escolher preferência de quarto", "required": true, "when": {"has_fact": "roomPref"}},
+    {"id": "info", "titlePt": "Perguntar sobre café, Wi-Fi ou check-out", "required": true, "when": {"has_fact": "infoAsked"}},
+    {"id": "confirm", "titlePt": "Confirmar e pegar as chaves", "required": true, "when": {"fact_equals": {"key": "confirmed", "value": true}}}
+  ],
+  "feedbackRuleIds": ["grammar.agree_be", "grammar.information_uncountable", "grammar.explain_me", "grammar.make_question", "style.polite_order"],
+  "targetVocabulary": ["double bed", "queen", "quiet room", "higher floor", "breakfast", "wifi", "check out"]
+}

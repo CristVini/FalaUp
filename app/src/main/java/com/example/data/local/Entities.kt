@@ -1,6 +1,7 @@
 package com.example.data.local
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(tableName = "user_profile")
@@ -48,7 +49,15 @@ data class SessionRecordEntity(
     val usefulPhrasesJson: String,
     val completedMissionTitlesJson: String,
     val isSampleAi: Boolean,
-    val createdAtMs: Long = System.currentTimeMillis()
+    val createdAtMs: Long = System.currentTimeMillis(),
+    val sessionUuid: String = "",
+    val engineVersion: String = "",
+    val scenarioVersion: Int = 1,
+    val autonomyPercent: Int = -1,
+    val comprehensionPercent: Int = -1,
+    val practicedVocabJson: String = "[]",
+    val isIncomplete: Boolean = false,
+    val isLegacySimulated: Boolean = false
 )
 
 @Entity(tableName = "saved_phrases")
@@ -62,4 +71,75 @@ data class SavedPhraseEntity(
     val mastered: Boolean = false,
     val practiceCount: Int = 0,
     val createdAtMs: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "dialogue_sessions")
+data class DialogueSessionEntity(
+    @PrimaryKey val sessionId: String,
+    val scenarioId: String,
+    val scenarioVersion: Int,
+    val engineVersion: String,
+    val seed: Long,
+    val snapshotJson: String,
+    val messagesJson: String,
+    val status: String,
+    val revision: Int,
+    val isDailyChallenge: Boolean,
+    val accent: String,
+    val speechRate: Float,
+    val createdAtMs: Long,
+    val updatedAtMs: Long
+)
+
+@Entity(
+    tableName = "dialogue_turns",
+    indices = [
+        Index(
+            name = "index_dialogue_turns_sessionId_turnId",
+            value = ["sessionId", "turnId"],
+            unique = true
+        )
+    ]
+)
+data class DialogueTurnEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val sessionId: String,
+    val turnId: String,
+    val sequence: Int,
+    val inputText: String,
+    val inputSource: String,
+    val outcome: String,
+    val resultJson: String,
+    val eventsJson: String,
+    val createdAtMs: Long
+)
+
+@Entity(tableName = "learning_evidence")
+data class LearningEvidenceEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val sessionId: String,
+    val turnId: String,
+    val itemType: String,
+    val itemKey: String,
+    val practiceType: String,
+    val autonomous: Boolean,
+    val createdAtMs: Long
+)
+
+@Entity(tableName = "review_schedule")
+data class ReviewScheduleEntity(
+    @PrimaryKey val itemKey: String,
+    val itemType: String,
+    val stage: Int,
+    val nextReviewEpochDay: Long,
+    val lastOutcome: String,
+    val updatedAtMs: Long
+)
+
+@Entity(tableName = "reward_ledger")
+data class RewardLedgerEntity(
+    @PrimaryKey val rewardKey: String,
+    val sessionId: String,
+    val xpAwarded: Int,
+    val createdAtMs: Long
 )

@@ -90,12 +90,12 @@ fun ComicHeroSplash(
     val ext = FalaUpThemeTokens.colors
     val shape = RoundedCornerShape(8.dp)
 
-    Box(modifier = modifier.fillMaxWidth().padding(end = 4.dp, bottom = 5.dp)) {
+    Box(modifier = modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp)) {
         // Solid comic ink offset drop shadow
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .offset(x = 4.dp, y = 5.dp)
+                .offset(x = 4.dp, y = 4.dp)
                 .clip(shape)
                 .background(ext.cardLedge)
         )
@@ -141,8 +141,8 @@ fun ComicHeroSplash(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(11.dp)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // Yellow narrator caption box pinned top-left + Issue tag top-right
                 Row(
@@ -154,7 +154,7 @@ fun ComicHeroSplash(
                         modifier = Modifier
                             .background(ComicCaptionYellow, RoundedCornerShape(2.dp))
                             .border(1.8.dp, ComicInk, RoundedCornerShape(2.dp))
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = "ED. ATUAL • ${AppUniverse.HEROES.worldNamePt.uppercase()}",
@@ -162,25 +162,27 @@ fun ComicHeroSplash(
                                 fontWeight = FontWeight.Black,
                                 letterSpacing = 0.6.sp
                             ),
-                            color = ComicInk
+                            color = ComicInk,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     Box(
                         modifier = Modifier
                             .rotate(-3f)
-                            .background(ComicCrimson, RoundedCornerShape(3.dp))
-                            .border(1.8.dp, ComicInk, RoundedCornerShape(3.dp))
-                            .padding(horizontal = 7.dp, vertical = 2.dp)
+                            .background(ComicCrimson, RoundedCornerShape(4.dp))
+                            .border(1.8.dp, ComicInk, RoundedCornerShape(4.dp))
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = "NV. ${levelInfo.level}",
-                            style = MaterialTheme.typography.labelSmall.copy(
+                            style = MaterialTheme.typography.titleSmall.copy(
                                 fontFamily = BangersFontFamily,
                                 fontWeight = FontWeight.Normal,
-                                fontSize = 14.sp,
                                 letterSpacing = 1.sp
                             ),
-                            color = Color.White
+                            color = Color.White,
+                            maxLines = 1
                         )
                     }
                 }
@@ -188,7 +190,7 @@ fun ComicHeroSplash(
                 // Mascot + pointed comic speech bubble
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     UniverseMascot(
                         universe = AppUniverse.HEROES,
@@ -222,15 +224,14 @@ fun ComicHeroSplash(
                             border = BorderStroke(2.2.dp, ComicInk)
                         ) {
                             Column(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
                                     text = "EI, ${profile.displayName.uppercase()}!",
-                                    style = MaterialTheme.typography.labelMedium.copy(
+                                    style = MaterialTheme.typography.titleSmall.copy(
                                         fontFamily = BangersFontFamily,
                                         fontWeight = FontWeight.Normal,
-                                        fontSize = 16.sp,
                                         letterSpacing = 0.9.sp
                                     ),
                                     color = ext.bannerStart
@@ -304,14 +305,14 @@ fun ComicDailyStrip(
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .testTag("daily_goal_card"),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         // Left strip panel: Daily Goal counter
         TactileCard(
             modifier = Modifier
                 .weight(0.39f)
                 .fillMaxHeight(),
-            contentPadding = PaddingValues(10.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 16.dp),
             containerColor = MaterialTheme.colorScheme.surface
         ) {
             Column(
@@ -323,15 +324,17 @@ fun ComicDailyStrip(
                     modifier = Modifier
                         .background(ComicCaptionYellow, RoundedCornerShape(2.dp))
                         .border(1.3.dp, ComicInk, RoundedCornerShape(2.dp))
-                        .padding(horizontal = 6.dp, vertical = 1.dp)
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = "META HOJE",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                        color = ComicInk
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ComicInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
                 DailyGoalRing(completed = todayCount, goal = dailyGoal, size = 56.dp)
                 Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -340,15 +343,16 @@ fun ComicDailyStrip(
                             imageVector = Icons.Rounded.CheckCircle,
                             contentDescription = null,
                             tint = ext.work,
-                            modifier = Modifier.size(13.dp)
+                            modifier = Modifier.size(14.dp)
                         )
-                        Spacer(Modifier.width(3.dp))
+                        Spacer(Modifier.width(4.dp))
                     }
                     Text(
                         text = if (remaining == 0) "Concluída!" else "Falta $remaining",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -360,7 +364,7 @@ fun ComicDailyStrip(
                 .weight(0.61f)
                 .fillMaxHeight(),
             containerColor = if (ext.isDark) Color(0xFF33270B) else ComicCaptionYellow,
-            contentPadding = PaddingValues(12.dp)
+            contentPadding = PaddingValues(16.dp)
         ) {
             Column(
                 modifier = Modifier.fillMaxSize(),
@@ -368,28 +372,32 @@ fun ComicDailyStrip(
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         modifier = Modifier
+                            .weight(1f, fill = false)
                             .background(ComicCrimson, RoundedCornerShape(2.dp))
                             .border(1.3.dp, ComicInk, RoundedCornerShape(2.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = "EDIÇÃO EXTRA",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                            color = Color.White
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     Text(
                         text = "+${GamificationRules.DAILY_CHALLENGE_BONUS_XP} XP",
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
-                        color = if (ext.isDark) ComicYellow else ComicCrimson
+                        color = if (ext.isDark) ComicYellow else ComicCrimson,
+                        maxLines = 1
                     )
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(
                     text = dailyChallenge.titlePt,
                     style = MaterialTheme.typography.titleLarge,
@@ -404,7 +412,7 @@ fun ComicDailyStrip(
                     containerColor = ComicCrimson,
                     contentColor = Color.White,
                     leadingIcon = Icons.Rounded.Bolt,
-                    height = 38.dp,
+                    height = 44.dp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("daily_challenge_start_button")
@@ -435,12 +443,12 @@ fun ComicIssueHeader(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 8.dp, end = 3.5.dp, bottom = 4.dp)
+            .padding(top = 8.dp, end = 4.dp, bottom = 4.dp)
     ) {
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .offset(x = 3.5.dp, y = 4.dp)
+                .offset(x = 4.dp, y = 4.dp)
                 .clip(shape)
                 .background(ext.cardLedge)
         )
@@ -460,14 +468,13 @@ fun ComicIssueHeader(
                     .width(56.dp)
                     .fillMaxHeight()
                     .background(ComicCaptionYellow)
-                    .padding(vertical = 10.dp),
+                    .padding(vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
                     text = "ED.",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 9.5.sp,
                         fontWeight = FontWeight.Black
                     ),
                     color = ComicInk
@@ -476,8 +483,7 @@ fun ComicIssueHeader(
                     text = "#0$issueNumber",
                     style = MaterialTheme.typography.headlineSmall.copy(
                         fontFamily = BangersFontFamily,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 24.sp
+                        fontWeight = FontWeight.Normal
                     ),
                     color = ComicInk
                 )
@@ -493,13 +499,15 @@ fun ComicIssueHeader(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 13.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(1.dp)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = "${categoryLabel.uppercase()} • $doneCount/$totalCount QUADROS",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
-                    color = ComicYellow
+                    color = ComicYellow,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = title.uppercase(),
@@ -511,7 +519,7 @@ fun ComicIssueHeader(
             }
             Box(
                 modifier = Modifier
-                    .padding(end = 12.dp)
+                    .padding(end = 16.dp)
                     .size(36.dp)
                     .clip(RoundedCornerShape(4.dp))
                     .background(Color.White.copy(alpha = 0.2f))
@@ -556,12 +564,12 @@ fun ComicBookPageTrail(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(end = 3.dp, bottom = 4.dp)
+            .padding(end = 4.dp, bottom = 4.dp)
     ) {
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .offset(x = 3.dp, y = 4.dp)
+                .offset(x = 4.dp, y = 4.dp)
                 .clip(pageShape)
                 .background(ext.cardLedge.copy(alpha = 0.85f))
         )
@@ -656,27 +664,29 @@ fun ComicBookPageTrail(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = if (unitIdx < 3) "CONTINUA NA PRÓXIMA EDIÇÃO ▸" else "★ GRANDE FINAL DA TEMPORADA ★",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 9.5.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 0.5.sp
                     ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
                 Text(
                     text = "PÁG. 0${unitIdx + 1}",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = BangersFontFamily,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 13.sp
+                        fontWeight = FontWeight.Normal
                     ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
                 )
             }
         }
@@ -766,44 +776,46 @@ private fun ComicWidePanel(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         modifier = Modifier
                             .background(ComicCaptionYellow, RoundedCornerShape(2.dp))
                             .border(1.4.dp, ComicInk, RoundedCornerShape(2.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = if (isFinale) "CLÍMAX • Q$panelNumber" else "QUADRO $panelNumber",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Black
                             ),
-                            color = ComicInk
+                            color = ComicInk,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     LevelBadgePill(level = scenario.level)
                     Text(
                         text = "+${scenario.baseXp} XP",
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
-                        color = accent
+                        color = accent,
+                        maxLines = 1
                     )
                 }
 
                 Text(
                     text = scenario.titlePt,
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
+                    style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -899,7 +911,7 @@ private fun ComicCompactPanel(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(10.dp),
+                .padding(horizontal = 8.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
@@ -911,15 +923,15 @@ private fun ComicCompactPanel(
                     modifier = Modifier
                         .background(ComicCaptionYellow, RoundedCornerShape(2.dp))
                         .border(1.3.dp, ComicInk, RoundedCornerShape(2.dp))
-                        .padding(horizontal = 5.dp, vertical = 1.dp)
+                        .padding(horizontal = 4.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = "Q$panelNumber",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 9.5.sp,
                             fontWeight = FontWeight.Black
                         ),
-                        color = ComicInk
+                        color = ComicInk,
+                        maxLines = 1
                     )
                 }
 
@@ -929,16 +941,16 @@ private fun ComicCompactPanel(
                             .rotate(4f)
                             .background(ComicCrimson, RoundedCornerShape(2.dp))
                             .border(1.3.dp, ComicInk, RoundedCornerShape(2.dp))
-                            .padding(horizontal = 5.dp, vertical = 1.dp)
+                            .padding(horizontal = 4.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = "AÇÃO!",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = BangersFontFamily,
-                                fontWeight = FontWeight.Normal,
-                                fontSize = 12.sp
+                                fontWeight = FontWeight.Normal
                             ),
-                            color = Color.White
+                            color = Color.White,
+                            maxLines = 1
                         )
                     }
                     isDaily && !isCompleted -> Box(
@@ -946,42 +958,46 @@ private fun ComicCompactPanel(
                             .rotate(-4f)
                             .background(ComicYellow, RoundedCornerShape(2.dp))
                             .border(1.3.dp, ComicInk, RoundedCornerShape(2.dp))
-                            .padding(horizontal = 5.dp, vertical = 1.dp)
+                            .padding(horizontal = 4.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = "BÔNUS!",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                            color = ComicInk
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ComicInk,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     isCompleted -> Box(
                         modifier = Modifier
                             .background(ext.work, RoundedCornerShape(2.dp))
                             .border(1.3.dp, ComicInk, RoundedCornerShape(2.dp))
-                            .padding(horizontal = 5.dp, vertical = 1.dp)
+                            .padding(horizontal = 4.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = "${bestScore ?: 100}% ✓",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                            color = Color.White
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White,
+                            maxLines = 1
                         )
                     }
                     else -> Text(
                         text = scenario.level.code,
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
                     )
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(16.dp))
 
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(RoundedCornerShape(5.dp))
+                    .clip(RoundedCornerShape(4.dp))
                     .background(if (isCompleted) ComicYellow else accent)
-                    .border(1.8.dp, ComicInk, RoundedCornerShape(5.dp)),
+                    .border(1.8.dp, ComicInk, RoundedCornerShape(4.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -996,7 +1012,11 @@ private fun ComicCompactPanel(
 
             Text(
                 text = scenario.titlePt,
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 20.sp),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = BangersFontFamily,
+                    fontWeight = FontWeight.Normal,
+                    letterSpacing = 0.6.sp
+                ),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -1069,14 +1089,14 @@ private fun ComicStarburstBadge(
         }
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium.copy(
+            style = MaterialTheme.typography.titleSmall.copy(
                 fontFamily = BangersFontFamily,
                 fontWeight = FontWeight.Normal,
-                fontSize = 16.sp,
                 letterSpacing = 0.8.sp
             ),
             color = textColor,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            maxLines = 1
         )
     }
 }
@@ -1088,7 +1108,7 @@ private fun ComicCompletedStamp(score: Int?) {
             .rotate(-6f)
             .background(ComicYellow, RoundedCornerShape(4.dp))
             .border(2.dp, ComicInk, RoundedCornerShape(4.dp))
-            .padding(horizontal = 8.dp, vertical = 5.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1101,10 +1121,9 @@ private fun ComicCompletedStamp(score: Int?) {
                 )
                 Text(
                     text = "OK!",
-                    style = MaterialTheme.typography.labelSmall.copy(
+                    style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = BangersFontFamily,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 15.sp
+                        fontWeight = FontWeight.Normal
                     ),
                     color = ComicInk
                 )
@@ -1113,7 +1132,6 @@ private fun ComicCompletedStamp(score: Int?) {
                 Text(
                     text = "$score%",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 10.sp,
                         fontWeight = FontWeight.Black
                     ),
                     color = ComicInk

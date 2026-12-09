@@ -246,17 +246,22 @@ data class Scenario(
 data class MissionState(
     val index: Int,
     val titlePt: String,
-    val completed: Boolean
+    val completed: Boolean,
+    val id: String = "m_$index",
+    val required: Boolean = true,
+    val revoked: Boolean = false
 )
 
 enum class TipSeverity {
-    NATURAL, GENTLE_TIP
+    NATURAL, GENTLE_TIP, STYLE_TIP
 }
 
 data class TurnTip(
     val severity: TipSeverity,
     val naturalVersionEn: String,
-    val explanationPt: String
+    val explanationPt: String,
+    val ruleId: String = "",
+    val isStyleOnly: Boolean = false
 )
 
 data class ChatMessage(
@@ -272,7 +277,9 @@ data class ChatMessage(
 data class SessionCorrection(
     val userSaid: String,
     val betterVersion: String,
-    val explanationPt: String
+    val explanationPt: String,
+    val kind: String = "grammar",
+    val ruleId: String = ""
 )
 
 data class RecommendedPhrase(
@@ -367,8 +374,25 @@ data class SessionSummaryRecord(
     val usefulPhrases: List<RecommendedPhrase>,
     val completedMissionTitles: List<String>,
     val isSampleAi: Boolean,
-    val createdAtMs: Long
+    val createdAtMs: Long,
+    val sessionUuid: String = "",
+    val engineVersion: String = "",
+    val scenarioVersion: Int = 1,
+    val autonomyPercent: Int? = null,
+    val comprehensionPercent: Int? = null,
+    val practicedVocabulary: List<String> = emptyList(),
+    val isIncomplete: Boolean = false,
+    val isLegacySimulated: Boolean = false
 ) {
+    val grammarIssueCount: Int
+        get() = corrections.count { it.kind != "style" }
+
+    val styleTipCount: Int
+        get() = corrections.count { it.kind == "style" }
+
+    val isDeterministicRecord: Boolean
+        get() = engineVersion.isNotBlank() && !isLegacySimulated && !isSampleAi
+
     val stars: Int
         get() = when {
             overallScore >= 85 -> 3

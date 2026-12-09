@@ -3,8 +3,11 @@ package com.example.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.data.ProgressRepository
-import com.example.data.ai.AiConversationRepository
+import com.example.data.dialogue.ActiveDraftInfo
+import com.example.data.dialogue.AssetScenarioPackLoader
+import com.example.data.dialogue.DialogueSessionRepository
+import com.example.data.dialogue.LoadedDialogueSession
+import com.example.data.dialogue.PersistedTurnOutcome
 import com.example.model.ChatMessage
 import com.example.model.InputMode
 import com.example.model.MissionState
@@ -13,14 +16,31 @@ import com.example.model.SessionSummaryRecord
 import com.example.model.SuggestedReply
 import com.example.model.VoiceAccent
 import com.example.model.XpBreakdown
+import com.falaup.dialogue.content.CompiledScenario
+import com.falaup.dialogue.contract.InputSource
+import com.falaup.dialogue.contract.MissionProgress
+import com.falaup.dialogue.contract.MissionStatus
+import com.falaup.dialogue.contract.SessionStatus
+import com.falaup.dialogue.contract.TurnInput
+import com.falaup.dialogue.contract.TurnOutcome
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
+data class PendingRetryTurn(
+    val turnId: String,
+    val text: String,
+    val source: InputSource
+)
+
 data class RoleplayUiState(
+    val sessionId: String = "",
     val scenario: Scenario? = null,
     val isDailyChallenge: Boolean = false,
     val accent: VoiceAccent = VoiceAccent.US,
@@ -34,33 +54,54 @@ data class RoleplayUiState(
     val showSuggestions: Boolean = false,
     val currentSuggestions: List<SuggestedReply> = emptyList(),
     val shouldSuggestWrapUp: Boolean = false,
+    val isSessionFinished: Boolean = false,
+    val guidedModeRecommended: Boolean = false,
+    val consecutiveFailures: Int = 0,
     val expandedTipIds: Set<String> = emptySet(),
     val translatedMessageIds: Set<String> = emptySet(),
     val savedEnglishLower: Set<String> = emptySet(),
     val missionCelebrationText: String? = null,
+    val missionBannerIsRevocation: Boolean = false,
     val isEvaluating: Boolean = false,
     val completedRecord: SessionSummaryRecord? = null,
     val xpBreakdown: XpBreakdown? = null,
     val errorMessage: String? = null,
-    val isPlaceholderAi: Boolean = true,
+    val pendingRetryTurn: PendingRetryTurn? = null,
+    val isPlaceholderAi: Boolean = false,
     val pendingAutoSpeakMessage: ChatMessage? = null
 ) {
     val userTurnCount: Int
         get() = messages.count { it.isUser }
 
     val completedMissionCount: Int
-        get() = missions.count { it.completed }
+        get() = missions.count { it.completed && it.required }
+
+    val requiredMissionCount: Int
+        get() = missions.count { it.required }.takeIf { it > 0 } ?: missions.size
 }
 
 class RoleplayViewModel(
-    private val aiRepository: AiConversationRepository,
-    private val progressRepository: ProgressRepository
+    private val packLoader: AssetScenarioPackLoader,
+    private val sessionRepository: DialogueSessionRepository
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(
-        RoleplayUiState(isPlaceholderAi = aiRepository.isPlaceholderMode)
-    )
+    private val _uiState = MutableStateFlow(RoleplayUiState())
     val uiState: StateFlow<RoleplayUiState> = _uiState.asStateFlow()
+
+    private val _activeDraft = MutableStateFlow<ActiveDraftInfo?>(null)
+    val activeDraft: StateFlow<ActiveDraftInfo?> = _activeDraft.asStateFlow()
+
+    private var activeCompiledScenario: CompiledScenario? = null
+    private var activeJob: Job? = null
+
+    fun checkActiveDraft(scenarioId: String) {
+        viewModelScope.launch {
+            val draft = withContext(Dispatchers.IO) {
+                runCatching { sessionRepository.findActiveDraft(scenarioId) }.getOrNull()
+            }
+            _activeDraft.value = draft
+        }
+    }
 
     fun startSession(
         scenario: Scenario,
@@ -70,29 +111,117 @@ class RoleplayViewModel(
         isDailyChallenge: Boolean,
         initialSavedPhrasesLower: Set<String>
     ) {
-        val openingMsg = ChatMessage(
-            id = "open_${UUID.randomUUID()}",
-            isUser = false,
-            textEn = scenario.openingLineEn,
-            translationPt = scenario.openingLinePt,
-            isSampleAi = aiRepository.isPlaceholderMode
-        )
+        activeJob?.cancel()
         _uiState.value = RoleplayUiState(
             scenario = scenario,
             isDailyChallenge = isDailyChallenge,
             accent = accent,
             speechRate = speechRate,
             autoPlayAudio = autoPlayAudio,
-            messages = listOf(openingMsg),
-            missions = scenario.missionsPt.mapIndexed { idx, title ->
-                MissionState(index = idx, titlePt = title, completed = false)
-            },
             inputMode = InputMode.VOICE,
-            currentSuggestions = scenario.starterSuggestions,
             savedEnglishLower = initialSavedPhrasesLower,
-            isPlaceholderAi = aiRepository.isPlaceholderMode,
-            pendingAutoSpeakMessage = if (autoPlayAudio) openingMsg else null
+            isSending = true
         )
+        activeJob = viewModelScope.launch {
+            try {
+                val (compiled, loaded) = withContext(Dispatchers.IO) {
+                    val comp = packLoader.loadScenario(scenario.id)
+                    val sess = sessionRepository.startNewSession(
+                        compiled = comp,
+                        accent = accent,
+                        speechRate = speechRate,
+                        isDailyChallenge = isDailyChallenge
+                    )
+                    comp to sess
+                }
+                activeCompiledScenario = compiled
+                _activeDraft.value = null
+                val openingMsg = loaded.messages.lastOrNull { !it.isUser }
+                applyLoadedSession(
+                    catalogScenario = scenario,
+                    loaded = loaded,
+                    autoPlayAudio = autoPlayAudio,
+                    savedLower = initialSavedPhrasesLower,
+                    autoSpeak = if (autoPlayAudio) openingMsg else null
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isSending = false,
+                    errorMessage = e.localizedMessage ?: "Falha ao carregar cenário offline."
+                )
+            }
+        }
+    }
+
+    fun resumeSession(
+        sessionId: String,
+        scenario: Scenario,
+        autoPlayAudio: Boolean,
+        initialSavedPhrasesLower: Set<String>,
+        fallbackAccent: VoiceAccent,
+        fallbackSpeechRate: Float,
+        isDailyChallenge: Boolean
+    ) {
+        activeJob?.cancel()
+        _uiState.value = RoleplayUiState(
+            scenario = scenario,
+            isDailyChallenge = isDailyChallenge,
+            accent = fallbackAccent,
+            speechRate = fallbackSpeechRate,
+            autoPlayAudio = autoPlayAudio,
+            savedEnglishLower = initialSavedPhrasesLower,
+            isSending = true
+        )
+        activeJob = viewModelScope.launch {
+            try {
+                val (compiled, loaded) = withContext(Dispatchers.IO) {
+                    val comp = packLoader.loadScenario(scenario.id)
+                    val resumed = sessionRepository.resumeSession(sessionId, comp)
+                        ?: sessionRepository.startNewSession(
+                            compiled = comp,
+                            accent = fallbackAccent,
+                            speechRate = fallbackSpeechRate,
+                            isDailyChallenge = isDailyChallenge
+                        )
+                    comp to resumed
+                }
+                activeCompiledScenario = compiled
+                _activeDraft.value = null
+                applyLoadedSession(
+                    catalogScenario = scenario,
+                    loaded = loaded,
+                    autoPlayAudio = autoPlayAudio,
+                    savedLower = initialSavedPhrasesLower,
+                    autoSpeak = null
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isSending = false,
+                    errorMessage = e.localizedMessage ?: "Não foi possível retomar a sessão salva."
+                )
+            }
+        }
+    }
+
+    fun cancelActiveWork() {
+        activeJob?.cancel()
+        activeJob = null
+    }
+
+    fun discardAndAbandonCurrentSession() {
+        val currentId = _uiState.value.sessionId
+        activeJob?.cancel()
+        activeJob = null
+        if (currentId.isNotBlank()) {
+            viewModelScope.launch(Dispatchers.IO) {
+                runCatching { sessionRepository.abandonSession(currentId) }
+            }
+        }
+        _activeDraft.value = null
     }
 
     fun consumePendingAutoSpeak() {
@@ -134,78 +263,108 @@ class RoleplayViewModel(
     }
 
     fun dismissMissionCelebration() {
-        _uiState.value = _uiState.value.copy(missionCelebrationText = null)
+        _uiState.value = _uiState.value.copy(
+            missionCelebrationText = null,
+            missionBannerIsRevocation = false
+        )
     }
 
-    fun sendUserMessage(rawText: String) {
-        val state = _uiState.value
-        val scenario = state.scenario ?: return
-        val clean = rawText.trim()
-        if (clean.isBlank() || state.isSending || state.isEvaluating) return
+    fun retryPendingTurn() {
+        val pending = _uiState.value.pendingRetryTurn ?: return
+        sendUserMessageInternal(pending.text, pending.source, pending.turnId)
+    }
 
-        val userMsgId = "user_${UUID.randomUUID()}"
-        val userMsg = ChatMessage(
-            id = userMsgId,
-            isUser = true,
-            textEn = clean
-        )
-        val updatedMessages = state.messages + userMsg
-        val nextTurnNumber = state.userTurnCount + 1
+    fun sendUserMessage(rawText: String, source: InputSource = InputSource.TYPED) {
+        val clean = rawText.trim()
+        if (clean.isBlank()) {
+            _uiState.value = _uiState.value.copy(errorMessage = "Digite ou fale uma frase antes de enviar.")
+            return
+        }
+        sendUserMessageInternal(clean, source, turnId = "t_${UUID.randomUUID()}")
+    }
+
+    private fun sendUserMessageInternal(rawText: String, source: InputSource, turnId: String) {
+        val state = _uiState.value
+        val compiled = activeCompiledScenario ?: return
+        val sessionId = state.sessionId
+        if (sessionId.isBlank() || state.isSending || state.isEvaluating) return
 
         _uiState.value = state.copy(
-            messages = updatedMessages,
-            inputText = "",
             isSending = true,
             showSuggestions = false,
-            errorMessage = null
+            errorMessage = null,
+            pendingRetryTurn = null
         )
 
-        viewModelScope.launch {
+        val expectedSessionId = sessionId
+        activeJob = viewModelScope.launch {
             try {
-                val alreadyCompleted = state.missions.filter { it.completed }.map { it.index }.toSet()
-                val response = aiRepository.generateTurnReply(
-                    scenario = scenario,
-                    history = updatedMessages,
-                    userTextEn = clean,
-                    completedMissionIndices = alreadyCompleted,
-                    userTurnNumber = nextTurnNumber
-                )
-
-                val aiMsg = ChatMessage(
-                    id = "ai_${UUID.randomUUID()}",
-                    isUser = false,
-                    textEn = response.replyEn,
-                    translationPt = response.replyPt,
-                    isSampleAi = response.isSampleAi
-                )
-
-                val messagesWithTip = updatedMessages.map { msg ->
-                    if (msg.id == userMsgId) msg.copy(tip = response.userTurnTip) else msg
-                } + aiMsg
-
-                val nextMissions = state.missions.map { m ->
-                    if (m.index in response.newlyCompletedMissionIndices) m.copy(completed = true) else m
+                val persisted = withContext(Dispatchers.IO) {
+                    sessionRepository.executeTurnAtomically(
+                        sessionId = expectedSessionId,
+                        compiled = compiled,
+                        input = TurnInput(turnId = turnId, text = rawText, source = source)
+                    )
                 }
+                // Discard stale callback if user switched sessions while awaiting disk
+                if (_uiState.value.sessionId != expectedSessionId) return@launch
 
-                val celebration = response.newlyCompletedMissionIndices.firstOrNull()?.let { idx ->
-                    scenario.missionsPt.getOrNull(idx)?.let { "Missão concluída: $it" }
+                when (persisted) {
+                    is PersistedTurnOutcome.Rejected -> {
+                        _uiState.value = _uiState.value.copy(
+                            isSending = false,
+                            errorMessage = persisted.messagePt,
+                            inputText = rawText
+                        )
+                    }
+                    is PersistedTurnOutcome.Applied -> {
+                        val loaded = persisted.session
+                        val finished = loaded.engineState.status == SessionStatus.COMPLETED
+                        val failures = loaded.engineState.consecutiveFailures
+                        val autoExpandSuggestions = !finished && failures >= 2
+                        val (bannerText, isRevocation) = when {
+                            persisted.newlyRevokedTitlesPt.isNotEmpty() ->
+                                "Objetivo revogado: ${persisted.newlyRevokedTitlesPt.first()}" to true
+                            persisted.newlyAchievedTitlesPt.isNotEmpty() ->
+                                "Objetivo cumprido: ${persisted.newlyAchievedTitlesPt.first()}" to false
+                            else -> null to false
+                        }
+                        val speakMsg = if (
+                            _uiState.value.autoPlayAudio &&
+                            persisted.assistantMessage != null &&
+                            !persisted.wasIdempotentReplay &&
+                            persisted.turnResult.outcome != TurnOutcome.ALREADY_FINISHED
+                        ) {
+                            persisted.assistantMessage
+                        } else null
+
+                        _uiState.value = _uiState.value.copy(
+                            messages = loaded.messages,
+                            missions = loaded.engineState.missionStates.toUiMissions(),
+                            inputText = "",
+                            isSending = false,
+                            showSuggestions = autoExpandSuggestions,
+                            currentSuggestions = loaded.suggestions,
+                            shouldSuggestWrapUp = finished,
+                            isSessionFinished = finished,
+                            guidedModeRecommended = loaded.guidedModeRecommended,
+                            consecutiveFailures = failures,
+                            missionCelebrationText = bannerText,
+                            missionBannerIsRevocation = isRevocation,
+                            errorMessage = null,
+                            pendingRetryTurn = null,
+                            pendingAutoSpeakMessage = speakMsg
+                        )
+                    }
                 }
-
-                _uiState.value = _uiState.value.copy(
-                    messages = messagesWithTip,
-                    missions = nextMissions,
-                    isSending = false,
-                    currentSuggestions = response.suggestedReplies,
-                    shouldSuggestWrapUp = response.shouldSuggestWrapUp,
-                    missionCelebrationText = celebration,
-                    pendingAutoSpeakMessage = if (_uiState.value.autoPlayAudio) aiMsg else null
-                )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                if (_uiState.value.sessionId != expectedSessionId) return@launch
                 _uiState.value = _uiState.value.copy(
                     isSending = false,
-                    errorMessage = e.localizedMessage ?: "Não foi possível gerar resposta. Tente novamente."
+                    errorMessage = "Falha ao salvar turno localmente. Toque em tentar novamente (sem duplicar).",
+                    pendingRetryTurn = PendingRetryTurn(turnId, rawText, source)
                 )
             }
         }
@@ -219,51 +378,93 @@ class RoleplayViewModel(
 
     fun finishAndEvaluate(onReady: (SessionSummaryRecord, XpBreakdown) -> Unit) {
         val state = _uiState.value
-        val scenario = state.scenario ?: return
-        if (state.isEvaluating) return
+        val catalogScenario = state.scenario ?: return
+        val compiled = activeCompiledScenario ?: return
+        val sessionId = state.sessionId
+        if (sessionId.isBlank() || state.isSending || state.isEvaluating) return
 
         _uiState.value = state.copy(isEvaluating = true, errorMessage = null)
 
-        viewModelScope.launch {
+        val expectedSessionId = sessionId
+        activeJob = viewModelScope.launch {
             try {
-                val completedIndices = state.missions.filter { it.completed }.map { it.index }.toSet()
-                val evaluation = aiRepository.evaluateSession(
-                    scenario = scenario,
-                    history = state.messages,
-                    completedMissionIndices = completedIndices
-                )
-                val completedTitles = state.missions.filter { it.completed }.map { it.titlePt }
-                val (record, breakdown) = progressRepository.recordCompletedSession(
-                    scenario = scenario,
-                    evaluation = evaluation,
-                    completedMissionTitles = completedTitles,
-                    turnCount = state.userTurnCount,
-                    isDailyChallenge = state.isDailyChallenge
-                )
+                val outcome = withContext(Dispatchers.IO) {
+                    sessionRepository.completeSessionIdempotently(
+                        sessionId = expectedSessionId,
+                        catalogScenario = catalogScenario,
+                        compiled = compiled
+                    )
+                }
+                if (_uiState.value.sessionId != expectedSessionId) return@launch
+                _activeDraft.value = null
                 _uiState.value = _uiState.value.copy(
                     isEvaluating = false,
-                    completedRecord = record,
-                    xpBreakdown = breakdown
+                    completedRecord = outcome.record,
+                    xpBreakdown = outcome.xpBreakdown
                 )
-                onReady(record, breakdown)
+                onReady(outcome.record, outcome.xpBreakdown)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                if (_uiState.value.sessionId != expectedSessionId) return@launch
                 _uiState.value = _uiState.value.copy(
                     isEvaluating = false,
-                    errorMessage = e.localizedMessage ?: "Erro ao gerar avaliação."
+                    errorMessage = e.localizedMessage ?: "Erro ao finalizar e salvar sessão."
                 )
             }
         }
     }
 
+    private fun applyLoadedSession(
+        catalogScenario: Scenario,
+        loaded: LoadedDialogueSession,
+        autoPlayAudio: Boolean,
+        savedLower: Set<String>,
+        autoSpeak: ChatMessage?
+    ) {
+        val finished = loaded.engineState.status == SessionStatus.COMPLETED
+        _uiState.value = RoleplayUiState(
+            sessionId = loaded.sessionId,
+            scenario = catalogScenario,
+            isDailyChallenge = loaded.isDailyChallenge,
+            accent = loaded.accent,
+            speechRate = loaded.speechRate,
+            autoPlayAudio = autoPlayAudio,
+            messages = loaded.messages,
+            missions = loaded.engineState.missionStates.toUiMissions(),
+            inputMode = InputMode.VOICE,
+            isSending = false,
+            showSuggestions = !finished && loaded.engineState.consecutiveFailures >= 2,
+            currentSuggestions = loaded.suggestions,
+            shouldSuggestWrapUp = finished,
+            isSessionFinished = finished,
+            guidedModeRecommended = loaded.guidedModeRecommended,
+            consecutiveFailures = loaded.engineState.consecutiveFailures,
+            savedEnglishLower = savedLower,
+            isPlaceholderAi = false,
+            pendingAutoSpeakMessage = autoSpeak
+        )
+    }
+
+    private fun List<MissionProgress>.toUiMissions(): List<MissionState> =
+        mapIndexed { idx, mp ->
+            MissionState(
+                index = idx,
+                id = mp.id,
+                titlePt = mp.titlePt,
+                required = mp.required,
+                completed = mp.status == MissionStatus.ACHIEVED,
+                revoked = mp.status == MissionStatus.REVOKED
+            )
+        }
+
     class Factory(
-        private val aiRepository: AiConversationRepository,
-        private val progressRepository: ProgressRepository
+        private val packLoader: AssetScenarioPackLoader,
+        private val sessionRepository: DialogueSessionRepository
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return RoleplayViewModel(aiRepository, progressRepository) as T
+            return RoleplayViewModel(packLoader, sessionRepository) as T
         }
     }
 }

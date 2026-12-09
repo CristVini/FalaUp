@@ -1,0 +1,424 @@
+{
+  "schemaVersion": 1,
+  "id": "work_job_interview",
+  "version": 1,
+  "titlePt": "Entrevista de emprego",
+  "category": "work",
+  "level": "B1_B2",
+  "persona": {
+    "id": "claire",
+    "name": "Claire",
+    "rolePt": "Recrutadora sênior",
+    "formality": "professional"
+  },
+  "initialNode": "ask_background",
+  "openingReply": "opening",
+  "fallbackReply": "clarify_general",
+  "facts": {
+    "field": {"type": "enum", "values": ["tech", "product", "design", "marketing", "operations", "finance"]},
+    "strength": {"type": "enum", "values": ["communication", "problem_solving", "leadership", "delivery", "teamwork"]},
+    "candidateQuestion": {"type": "enum", "values": ["culture", "priorities", "growth", "remote", "next_steps"]},
+    "confirmed": {"type": "boolean"}
+  },
+  "entities": {
+    "field": {
+      "tech": ["software", "engineering", "engineer", "developer", "tech", "technology", "backend", "frontend", "mobile", "data"],
+      "product": ["product", "product delivery", "product manager", "pm"],
+      "design": ["design", "designer", "ux", "ui"],
+      "marketing": ["marketing", "growth", "sales"],
+      "operations": ["operations", "projects", "project management", "support", "clients"],
+      "finance": ["finance", "accounting", "analytics", "business"]
+    },
+    "strength": {
+      "communication": ["communication", "clear communication", "presenting", "stakeholders"],
+      "problem_solving": ["problem solving", "problem solver", "solving problems", "debugging", "analytical"],
+      "leadership": ["leadership", "leading", "led a team", "mentoring", "organizing"],
+      "delivery": ["delivery", "workflow", "cut delivery time", "reduced errors", "shipping", "results", "fast", "efficiency"],
+      "teamwork": ["teamwork", "collaboration", "cross functional", "remote teams", "helping clients"]
+    },
+    "candidateQuestion": {
+      "culture": ["culture", "day to day", "typical week", "team culture", "work environment"],
+      "priorities": ["priorities", "goals", "challenges", "roadmap", "next six months", "biggest challenge"],
+      "growth": ["growth", "career", "learning", "feedback", "mentorship"],
+      "remote": ["remote", "hybrid", "schedule", "hours", "time zone"],
+      "next_steps": ["next steps", "timeline", "process", "salary", "compensation"]
+    }
+  },
+  "intents": [
+    {
+      "id": "greet",
+      "category": "greeting",
+      "patterns": ["hi", "hello", "hi claire", "good morning", "good afternoon", "thanks for having me"],
+      "requires": []
+    },
+    {
+      "id": "share_background",
+      "category": "normal",
+      "patterns": [
+        "i work in {field}",
+        "i have worked in {field}",
+        "i have experience in {field}",
+        "i am in {field}",
+        "i am a {field}",
+        "my background is in {field}",
+        "i worked in {field}",
+        "four years in {field}",
+        "three years in {field}",
+        "five years in {field}",
+        "experience with {field}",
+        "focusing on {field}",
+        "working in {field}",
+        "working with {field}",
+        "i have four years of experience in {field}",
+        "i have worked in {field} for four years",
+        "i have worked in {field} for three years",
+        "i have worked in {field} for five years",
+        "i have two years of experience in {field}",
+        "{field} experience",
+        "{field}"
+      ],
+      "requires": ["field"],
+      "aux": ["years", "experience", "background", "role", "worked"]
+    },
+    {
+      "id": "share_strength",
+      "category": "normal",
+      "patterns": [
+        "my strength is {strength}",
+        "my biggest strength is {strength}",
+        "my main strength is {strength}",
+        "i am proud of {strength}",
+        "i am good at {strength}",
+        "i excel at {strength}",
+        "i improved our {strength}",
+        "i reorganized our {strength}",
+        "i focus on {strength}",
+        "i am a {strength}",
+        "in my last project {strength}",
+        "i like {strength}",
+        "strong {strength}",
+        "{strength}"
+      ],
+      "requires": ["strength"],
+      "aux": ["project", "achieved", "proud", "strength", "team", "impact"]
+    },
+    {
+      "id": "ask_interviewer",
+      "category": "normal",
+      "patterns": [
+        "what about the {candidateQuestion}",
+        "how is the {candidateQuestion}",
+        "how would you describe the {candidateQuestion}",
+        "how would you describe the team {candidateQuestion}",
+        "what are the {candidateQuestion}",
+        "what are the biggest {candidateQuestion}",
+        "tell me about the {candidateQuestion}",
+        "what does a {candidateQuestion} look like",
+        "what is the {candidateQuestion}",
+        "do you offer {candidateQuestion}",
+        "is the role {candidateQuestion}",
+        "can you share the {candidateQuestion}",
+        "what are the next steps",
+        "{candidateQuestion}"
+      ],
+      "requires": ["candidateQuestion"],
+      "aux": ["team", "role", "company", "months"]
+    },
+    {
+      "id": "ask_role_info",
+      "category": "lateral_question",
+      "patterns": [
+        "how big is the team",
+        "who would i report to",
+        "when does the role start",
+        "where is the company based"
+      ],
+      "requires": []
+    },
+    {
+      "id": "ask_help",
+      "category": "help",
+      "patterns": ["could you repeat that", "can you repeat that", "i do not understand", "repeat please", "help"],
+      "requires": []
+    },
+    {
+      "id": "reset_interview",
+      "category": "cancel",
+      "patterns": ["start over", "let me start over", "reset my answers"],
+      "requires": []
+    },
+    {
+      "id": "wrap_up",
+      "category": "normal",
+      "patterns": [
+        "yes",
+        "sounds great",
+        "thank you",
+        "thank you claire",
+        "thanks for your time",
+        "no more questions",
+        "that answers everything",
+        "looking forward to hearing from you",
+        "that is all",
+        "all clear"
+      ],
+      "requires": []
+    }
+  ],
+  "nodes": [
+    {
+      "id": "ask_background",
+      "prompt": "ask_bg_prompt",
+      "clarifyPrompt": "clarify_bg",
+      "suggestions": [
+        {"en": "Thanks for having me! I have worked in tech for four years.", "pt": "Obrigado pelo convite! Trabalho com tecnologia há quatro anos."},
+        {"en": "My background is in product delivery.", "pt": "Minha trajetória é em entrega de produto."},
+        {"en": "I have experience in design and teamwork.", "pt": "Tenho experiência em design e trabalho em equipe."}
+      ]
+    },
+    {
+      "id": "ask_strength",
+      "prompt": "ask_strength",
+      "clarifyPrompt": "clarify_strength",
+      "suggestions": [
+        {"en": "My biggest strength is clear communication.", "pt": "Meu maior ponto forte é comunicação clara."},
+        {"en": "I reorganized our workflow and improved delivery.", "pt": "Reorganizei nosso fluxo e melhorei a entrega."},
+        {"en": "I am good at problem solving.", "pt": "Sou bom em resolução de problemas."}
+      ]
+    },
+    {
+      "id": "ask_question",
+      "prompt": "ask_question",
+      "clarifyPrompt": "clarify_question",
+      "suggestions": [
+        {"en": "What are the biggest priorities for the team?", "pt": "Quais são as maiores prioridades da equipe?"},
+        {"en": "How would you describe the team culture?", "pt": "Como você descreveria a cultura da equipe?"},
+        {"en": "What are the next steps?", "pt": "Quais são os próximos passos?"}
+      ]
+    },
+    {
+      "id": "confirm_close",
+      "prompt": "confirm_close",
+      "clarifyPrompt": "clarify_close",
+      "suggestions": [
+        {"en": "Thank you Claire! Looking forward to hearing from you.", "pt": "Obrigado, Claire! Aguardo seu retorno."},
+        {"en": "That answers everything, thanks!", "pt": "Isso responde tudo, obrigado!"}
+      ]
+    },
+    {
+      "id": "finished",
+      "terminal": true,
+      "prompt": "goodbye"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t_greet",
+      "from": ["ask_background"],
+      "intent": "greet",
+      "priority": 60,
+      "actions": [],
+      "next": "stay",
+      "reply": "greet_reply"
+    },
+    {
+      "id": "t_reset",
+      "from": ["ask_background", "ask_strength", "ask_question", "confirm_close"],
+      "intent": "reset_interview",
+      "priority": 200,
+      "actions": [
+        {"op": "clear_fact", "key": "field"},
+        {"op": "clear_fact", "key": "strength"},
+        {"op": "clear_fact", "key": "candidateQuestion"},
+        {"op": "clear_fact", "key": "confirmed"}
+      ],
+      "next": "ask_background",
+      "reply": "reset_reply"
+    },
+    {
+      "id": "t_bg",
+      "from": ["ask_background", "ask_strength", "ask_question", "confirm_close"],
+      "intent": "share_background",
+      "priority": 120,
+      "actions": [
+        {"op": "set_fact", "key": "field", "entity": "field"},
+        {"op": "set_fact", "key": "strength", "entity": "strength", "optional": true},
+        {"op": "clear_fact", "key": "confirmed"}
+      ],
+      "next": "next_missing"
+    },
+    {
+      "id": "t_strength",
+      "from": ["ask_strength", "ask_question", "confirm_close"],
+      "intent": "share_strength",
+      "priority": 115,
+      "when": {"has_fact": "field"},
+      "actions": [
+        {"op": "set_fact", "key": "strength", "entity": "strength"},
+        {"op": "clear_fact", "key": "confirmed"}
+      ],
+      "next": "next_missing"
+    },
+    {
+      "id": "t_candidate_q",
+      "from": ["ask_strength", "ask_question", "confirm_close"],
+      "intent": "ask_interviewer",
+      "priority": 115,
+      "when": {"has_fact": "field"},
+      "actions": [
+        {"op": "set_fact", "key": "candidateQuestion", "entity": "candidateQuestion"},
+        {"op": "clear_fact", "key": "confirmed"}
+      ],
+      "next": "next_missing"
+    },
+    {
+      "id": "t_role_info",
+      "from": ["ask_background", "ask_strength", "ask_question", "confirm_close"],
+      "intent": "ask_role_info",
+      "priority": 100,
+      "actions": [],
+      "next": "stay",
+      "reply": "role_info",
+      "alsoPromptCurrentNode": true
+    },
+    {
+      "id": "t_help",
+      "from": ["ask_background", "ask_strength", "ask_question", "confirm_close"],
+      "intent": "ask_help",
+      "priority": 105,
+      "actions": [],
+      "next": "stay",
+      "reply": "help_repeat",
+      "alsoPromptCurrentNode": true
+    },
+    {
+      "id": "t_close",
+      "from": ["confirm_close"],
+      "intent": "wrap_up",
+      "priority": 120,
+      "when": {
+        "all": [
+          {"has_fact": "field"},
+          {"has_fact": "strength"},
+          {"has_fact": "candidateQuestion"}
+        ]
+      },
+      "actions": [
+        {"op": "set_fact", "key": "confirmed", "value": true}
+      ],
+      "next": "finished"
+    }
+  ],
+  "nextMissing": [
+    {"fact": "field", "node": "ask_background"},
+    {"fact": "strength", "node": "ask_strength"},
+    {"fact": "candidateQuestion", "node": "ask_question"}
+  ],
+  "whenAllPresent": "confirm_close",
+  "responses": {
+    "opening": [
+      {"id": "a", "en": "Hi! Thanks so much for making time today. To kick things off, could you tell me a little about your professional background?", "pt": "Oi! Muito obrigada por reservar um tempo hoje. Para começar, pode me contar um pouco sobre sua trajetória profissional?"}
+    ],
+    "ask_bg_prompt": [
+      {"id": "a", "en": "Which area have you worked in most recently — tech, product, design, marketing, operations, or finance?", "pt": "Em qual área você atuou mais recentemente — tecnologia, produto, design, marketing, operações ou finanças?"}
+    ],
+    "greet_reply": [
+      {"id": "a", "en": "Great to meet you! Could you share a bit about your background and area of work?", "pt": "Prazer em conhecer você! Pode compartilhar um pouco sobre sua trajetória e área de atuação?"}
+    ],
+    "ask_strength": [
+      {"id": "a", "en": "That's a solid background in {field}! What is one strength or project achievement you're especially proud of?", "pt": "Essa é uma base sólida em {field}! Qual é um ponto forte ou conquista de projeto da qual você se orgulha?"}
+    ],
+    "ask_question": [
+      {"id": "a", "en": "Impressive focus on {strength}! Before we wrap up, what questions do you have for me about the team or role?", "pt": "Foco impressionante em {strength}! Antes de encerrarmos, qual pergunta você tem sobre o time ou a vaga?"}
+    ],
+    "confirm_close": [
+      {
+        "id": "culture",
+        "when": {"fact_equals": {"key": "candidateQuestion", "value": "culture"}},
+        "en": "Great question about our culture — we value async collaboration, clarity, and fast feedback. Ready to wrap up?",
+        "pt": "Ótima pergunta sobre nossa cultura — valorizamos colaboração assíncrona, clareza e feedback rápido. Tudo pronto para encerrar?"
+      },
+      {
+        "id": "priorities",
+        "when": {"fact_equals": {"key": "candidateQuestion", "value": "priorities"}},
+        "en": "Our main priority over the next six months is improving onboarding speed and reliability. Any other thoughts before we close?",
+        "pt": "Nossa principal prioridade nos próximos seis meses é melhorar velocidade de onboarding e confiabilidade. Mais algum ponto antes de encerrar?"
+      },
+      {
+        "id": "default",
+        "en": "Great question about {candidateQuestion}! Our team works remotely with clear milestones, and we follow up within five business days. Does that cover everything?",
+        "pt": "Ótima pergunta sobre {candidateQuestion}! Nosso time trabalha remotamente com metas claras e damos retorno em até cinco dias úteis. Isso cobre tudo?"
+      }
+    ],
+    "role_info": [
+      {"id": "a", "en": "It's a cross-functional team of eight people based across the US, Europe, and Latin America.", "pt": "É um time multidisciplinar de oito pessoas nos EUA, Europa e América Latina."}
+    ],
+    "reset_reply": [
+      {"id": "a", "en": "Of course, let's start fresh! Tell me about your background.", "pt": "Claro, vamos recomeçar! Me conte sobre sua trajetória."}
+    ],
+    "help_repeat": [
+      {"id": "a", "en": "Sure thing — take your time!", "pt": "Claro — leve o tempo que precisar!"}
+    ],
+    "goodbye": [
+      {"id": "a", "en": "Thank you for a fantastic chat about your experience in {field}! Our team will follow up early next week.", "pt": "Obrigada pela ótima conversa sobre sua experiência em {field}! Nosso time retornará no início da próxima semana."}
+    ],
+    "clarify_bg": [
+      {"id": "a", "en": "Could you mention your main field — for example tech, product, design, marketing, operations, or finance?", "pt": "Você poderia mencionar sua área principal — por exemplo, tech, product, design, marketing, operations ou finance?"}
+    ],
+    "clarify_strength": [
+      {"id": "a", "en": "Could you highlight one strength, such as communication, problem solving, leadership, delivery, or teamwork?", "pt": "Pode destacar um ponto forte, como communication, problem solving, leadership, delivery ou teamwork?"}
+    ],
+    "clarify_question": [
+      {"id": "a", "en": "Feel free to ask about team culture, priorities, growth, remote work, or next steps.", "pt": "Fique à vontade para perguntar sobre cultura (culture), prioridades (priorities), crescimento (growth), trabalho remoto (remote) ou próximos passos (next steps)."}
+    ],
+    "clarify_close": [
+      {"id": "a", "en": "Would you like to wrap up the interview, or ask another question about the role?", "pt": "Quer encerrar a entrevista ou fazer outra pergunta sobre a vaga?"}
+    ],
+    "clarify_general": [
+      {"id": "a", "en": "Sorry, could you rephrase that briefly?", "pt": "Desculpe, poderia reformular brevemente?"}
+    ]
+  },
+  "labels": {
+    "field": {
+      "tech": {"en": "technology", "pt": "tecnologia"},
+      "product": {"en": "product", "pt": "produto"},
+      "design": {"en": "design", "pt": "design"},
+      "marketing": {"en": "marketing", "pt": "marketing"},
+      "operations": {"en": "operations", "pt": "operações"},
+      "finance": {"en": "finance", "pt": "finanças"}
+    },
+    "strength": {
+      "communication": {"en": "clear communication", "pt": "comunicação clara"},
+      "problem_solving": {"en": "problem solving", "pt": "resolução de problemas"},
+      "leadership": {"en": "leadership", "pt": "liderança"},
+      "delivery": {"en": "delivery and workflow", "pt": "entrega e fluxo de trabalho"},
+      "teamwork": {"en": "team collaboration", "pt": "colaboração em equipe"}
+    },
+    "candidateQuestion": {
+      "culture": {"en": "team culture", "pt": "cultura da equipe"},
+      "priorities": {"en": "team priorities", "pt": "prioridades da equipe"},
+      "growth": {"en": "career growth", "pt": "crescimento de carreira"},
+      "remote": {"en": "remote work", "pt": "trabalho remoto"},
+      "next_steps": {"en": "next steps", "pt": "próximos passos"}
+    }
+  },
+  "missions": [
+    {"id": "background", "titlePt": "Apresentar sua área de experiência", "required": true, "when": {"has_fact": "field"}},
+    {"id": "strength", "titlePt": "Citar um ponto forte ou resultado", "required": true, "when": {"has_fact": "strength"}},
+    {"id": "question", "titlePt": "Fazer uma pergunta sobre a vaga/equipe", "required": true, "when": {"has_fact": "candidateQuestion"}},
+    {"id": "confirm", "titlePt": "Encerrar a entrevista com naturalidade", "required": true, "when": {"fact_equals": {"key": "confirmed", "value": true}}}
+  ],
+  "feedbackRuleIds": [
+    "grammar.agree_be",
+    "grammar.depend_on",
+    "grammar.information_uncountable",
+    "grammar.age_be",
+    "grammar.explain_me",
+    "grammar.make_question",
+    "grammar.people_is",
+    "grammar.need_to_verb"
+  ],
+  "targetVocabulary": [
+    "experience", "background", "communication", "workflow", "priorities", "culture", "next steps"
+  ]
+}

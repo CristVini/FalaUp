@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "id": "work_networking",
+  "version": 1,
+  "titlePt": "Networking em conferência",
+  "category": "work",
+  "level": "B1_B2",
+  "persona": {"id": "priya", "name": "Priya", "rolePt": "Gerente de Marketing", "formality": "friendly"},
+  "initialNode": "ask_keynote",
+  "openingReply": "opening",
+  "fallbackReply": "clarify_general",
+  "facts": {
+    "keynote": {"type": "enum", "values": ["inspiring", "examples", "qa", "missed"]},
+    "role": {"type": "enum", "values": ["product", "developer", "design", "marketing", "data"]},
+    "contact": {"type": "enum", "values": ["linkedin", "email", "card"]},
+    "confirmed": {"type": "boolean"}
+  },
+  "entities": {
+    "keynote": {
+      "inspiring": ["inspiring", "great talk", "loved it", "awesome", "interesting", "really good"],
+      "examples": ["examples", "real world examples", "case studies"],
+      "qa": ["q and a", "questions", "panel"],
+      "missed": ["missed it", "just arrived", "did not catch"]
+    },
+    "role": {
+      "product": ["product", "product manager", "pm"],
+      "developer": ["developer", "software developer", "engineer", "engineering"],
+      "design": ["design", "designer", "ux"],
+      "marketing": ["marketing", "growth"],
+      "data": ["data", "analytics", "data analyst"]
+    },
+    "contact": {
+      "linkedin": ["linkedin", "qr code", "connect on linkedin"],
+      "email": ["email", "e-mail", "send you an email"],
+      "card": ["business card", "card", "swap contacts"]
+    }
+  },
+  "intents": [
+    {"id": "greet", "category": "greeting", "patterns": ["hi", "hello", "hey", "nice to meet you"], "requires": []},
+    {"id": "react_keynote", "category": "normal", "patterns": ["yes it was {keynote}", "i really enjoyed the {keynote}", "super {keynote}", "loved the {keynote}", "i {keynote}", "{keynote}"], "requires": ["keynote"]},
+    {"id": "share_role", "category": "normal", "patterns": ["i work in {role}", "i am a {role}", "i work as a {role}", "in {role}", "{role}"], "requires": ["role"]},
+    {"id": "exchange_contact", "category": "normal", "patterns": ["can we connect on {contact}", "let us connect on {contact}", "here is my {contact}", "let us swap {contact}", "stay in touch on {contact}", "{contact}"], "requires": ["contact"]},
+    {"id": "ask_help", "category": "help", "patterns": ["could you repeat that", "i do not understand", "help"], "requires": []},
+    {"id": "reset", "category": "cancel", "patterns": ["start over"], "requires": []},
+    {"id": "confirm", "category": "normal", "patterns": ["yes", "great chatting", "enjoy the conference", "see you around", "thanks", "thank you", "sounds great"], "requires": []}
+  ],
+  "nodes": [
+    {"id": "ask_keynote", "prompt": "ask_keynote", "clarifyPrompt": "clarify_keynote", "suggestions": [{"en": "Yes! I really enjoyed the real-world examples.", "pt": "Sim! Gostei muito dos exemplos práticos."}, {"en": "Super inspiring talk!", "pt": "Palestra super inspiradora!"}]},
+    {"id": "ask_role", "prompt": "ask_role", "clarifyPrompt": "clarify_role", "suggestions": [{"en": "Nice to meet you! I work in product.", "pt": "Prazer! Trabalho com produto."}, {"en": "I'm a software developer.", "pt": "Sou desenvolvedor de software."}]},
+    {"id": "ask_contact", "prompt": "ask_contact", "clarifyPrompt": "clarify_contact", "suggestions": [{"en": "Can we connect on LinkedIn?", "pt": "Podemos nos conectar no LinkedIn?"}, {"en": "Let's swap contacts — here's my email.", "pt": "Vamos trocar contatos — aqui está meu e-mail."}]},
+    {"id": "confirm_bye", "prompt": "confirm_bye", "clarifyPrompt": "clarify_confirm", "suggestions": [{"en": "Great chatting! Enjoy the conference!", "pt": "Ótimo conversar! Aproveite a conferência!"}, {"en": "Thanks, see you around!", "pt": "Obrigado, até mais!"}]},
+    {"id": "finished", "terminal": true, "prompt": "goodbye"}
+  ],
+  "transitions": [
+    {"id": "t_greet", "from": ["ask_keynote"], "intent": "greet", "priority": 60, "actions": [], "next": "stay", "reply": "greet_reply"},
+    {"id": "t_reset", "from": ["ask_keynote", "ask_role", "ask_contact", "confirm_bye"], "intent": "reset", "priority": 200, "actions": [{"op": "clear_fact", "key": "keynote"}, {"op": "clear_fact", "key": "role"}, {"op": "clear_fact", "key": "contact"}, {"op": "clear_fact", "key": "confirmed"}], "next": "ask_keynote", "reply": "reset_reply"},
+    {"id": "t_keynote", "from": ["ask_keynote", "ask_role", "ask_contact", "confirm_bye"], "intent": "react_keynote", "priority": 120, "actions": [{"op": "set_fact", "key": "keynote", "entity": "keynote"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_role", "from": ["ask_role", "ask_contact", "confirm_bye"], "intent": "share_role", "priority": 115, "when": {"has_fact": "keynote"}, "actions": [{"op": "set_fact", "key": "role", "entity": "role"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_contact", "from": ["ask_role", "ask_contact", "confirm_bye"], "intent": "exchange_contact", "priority": 115, "when": {"has_fact": "keynote"}, "actions": [{"op": "set_fact", "key": "contact", "entity": "contact"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_help", "from": ["ask_keynote", "ask_role", "ask_contact", "confirm_bye"], "intent": "ask_help", "priority": 105, "actions": [], "next": "stay", "reply": "help_repeat", "alsoPromptCurrentNode": true},
+    {"id": "t_confirm", "from": ["confirm_bye"], "intent": "confirm", "priority": 120, "when": {"all": [{"has_fact": "keynote"}, {"has_fact": "role"}, {"has_fact": "contact"}]}, "actions": [{"op": "set_fact", "key": "confirmed", "value": true}], "next": "finished"}
+  ],
+  "nextMissing": [
+    {"fact": "keynote", "node": "ask_keynote"},
+    {"fact": "role", "node": "ask_role"},
+    {"fact": "contact", "node": "ask_contact"}
+  ],
+  "whenAllPresent": "confirm_bye",
+  "responses": {
+    "opening": [{"id": "a", "en": "Hey! This coffee line is moving fast for once. Did you catch the opening keynote just now?", "pt": "Oi! Essa fila do café está andando rápido pela primeira vez. Você assistiu à palestra de abertura?"}],
+    "ask_keynote": [{"id": "a", "en": "What did you think of the opening keynote?", "pt": "O que você achou da palestra de abertura?"}],
+    "greet_reply": [{"id": "a", "en": "Hey! Did you catch the keynote?", "pt": "Oi! Você conseguiu ver a palestra principal?"}],
+    "ask_role": [{"id": "a", "en": "Totally ({keynote})! I'm Priya — I lead growth marketing at a startup in Austin. What do you work on?", "pt": "Totalmente ({keynote})! Sou a Priya — lidero marketing de crescimento em Austin. Com o que você trabalha?"}],
+    "ask_contact": [{"id": "a", "en": "Oh, awesome that you work in {role}! The next session starts soon — how should we stay in touch?", "pt": "Demais que você trabalha com {role}! A próxima sessão já vai começar — como podemos manter contato?"}],
+    "confirm_bye": [{"id": "a", "en": "Perfect, let's connect via {contact}! Ready to head into the next session?", "pt": "Perfeito, vamos conectar por {contact}! Pronto para ir para a próxima sessão?"}],
+    "reset_reply": [{"id": "a", "en": "Sure, let's restart our coffee-break chat! Did you enjoy the keynote?", "pt": "Claro, vamos recomeçar o papo do coffee break! Gostou da palestra?"}],
+    "help_repeat": [{"id": "a", "en": "No problem, repeating!", "pt": "Sem problema, repetindo!"}],
+    "goodbye": [{"id": "a", "en": "Just saved your {contact}! Enjoy the rest of the conference!", "pt": "Acabei de salvar seu {contact}! Aproveite o resto da conferência!"}],
+    "clarify_keynote": [{"id": "a", "en": "Tell me if the keynote was inspiring, had great examples, Q&A, or if you missed it.", "pt": "Diga se a palestra foi inspiring, se gostou dos examples, do Q&A ou se missed it."}],
+    "clarify_role": [{"id": "a", "en": "Which area do you work in — product, developer, design, marketing, or data?", "pt": "Qual é sua área — product, developer, design, marketing ou data?"}],
+    "clarify_contact": [{"id": "a", "en": "Would you like to swap LinkedIn, email, or a business card?", "pt": "Prefere trocar LinkedIn, email ou business card?"}],
+    "clarify_confirm": [{"id": "a", "en": "Say \"Great chatting!\" or \"See you around!\" to wrap up.", "pt": "Diga \"Great chatting!\" ou \"See you around!\" para encerrar."}],
+    "clarify_general": [{"id": "a", "en": "It's noisy in here — could you say that again?", "pt": "Está barulhento aqui — pode repetir?"}]
+  },
+  "labels": {
+    "keynote": {
+      "inspiring": {"en": "super inspiring", "pt": "super inspiradora"},
+      "examples": {"en": "great examples", "pt": "ótimos exemplos"},
+      "qa": {"en": "good Q&A", "pt": "boas perguntas"},
+      "missed": {"en": "missed the keynote", "pt": "perdeu a palestra"}
+    },
+    "role": {
+      "product": {"en": "product", "pt": "produto"},
+      "developer": {"en": "software development", "pt": "desenvolvimento de software"},
+      "design": {"en": "design", "pt": "design"},
+      "marketing": {"en": "marketing", "pt": "marketing"},
+      "data": {"en": "data analytics", "pt": "análise de dados"}
+    },
+    "contact": {
+      "linkedin": {"en": "LinkedIn", "pt": "LinkedIn"},
+      "email": {"en": "email", "pt": "e-mail"},
+      "card": {"en": "business card", "pt": "cartão de visita"}
+    }
+  },
+  "missions": [
+    {"id": "keynote", "titlePt": "Comentar a palestra ou evento", "required": true, "when": {"has_fact": "keynote"}},
+    {"id": "role", "titlePt": "Contar com o que trabalha", "required": true, "when": {"has_fact": "role"}},
+    {"id": "contact", "titlePt": "Propor manter contato", "required": true, "when": {"has_fact": "contact"}},
+    {"id": "confirm", "titlePt": "Despedir-se com simpatia", "required": true, "when": {"fact_equals": {"key": "confirmed", "value": true}}}
+  ],
+  "feedbackRuleIds": ["grammar.agree_be", "grammar.people_is", "grammar.information_uncountable"],
+  "targetVocabulary": ["keynote", "examples", "connect", "linkedin", "stay in touch"]
+}

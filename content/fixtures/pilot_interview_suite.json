@@ -1,0 +1,30 @@
+{
+  "fixtures": [
+    {
+      "name": "interview_happy_path_and_no_false_age_feedback",
+      "scenarioId": "work_job_interview",
+      "scenarioVersion": 1,
+      "seed": 42,
+      "steps": [
+        {"input": "I have four years of experience in tech.", "expectOutcome": "ACCEPTED", "expectNode": "ask_strength", "expectFacts": {"field": "tech"}, "expectNoFeedbackRuleIds": ["grammar.age_be"]},
+        {"input": "My biggest strength is clear communication.", "expectOutcome": "ACCEPTED", "expectNode": "ask_question", "expectFacts": {"strength": "communication"}},
+        {"input": "How big is the team?", "expectOutcome": "ACCEPTED", "expectNode": "ask_question"},
+        {"input": "How would you describe the team culture?", "expectOutcome": "ACCEPTED", "expectNode": "confirm_close", "expectFacts": {"candidateQuestion": "culture"}},
+        {"input": "Thank you Claire!", "expectOutcome": "FINISHED", "expectNode": "finished", "expectFacts": {"confirmed": true}}
+      ],
+      "expectRequiredMissionsAchieved": 4,
+      "expectStatus": "COMPLETED"
+    },
+    {
+      "name": "interview_grammar_rule_fires_without_blocking",
+      "scenarioId": "work_job_interview",
+      "scenarioVersion": 1,
+      "seed": 5,
+      "steps": [
+        {"input": "I work in design.", "expectOutcome": "ACCEPTED", "expectNode": "ask_strength", "expectFacts": {"field": "design"}},
+        {"input": "I am agree.", "expectNode": "ask_strength", "expectFeedbackRuleIds": ["grammar.agree_be"]}
+      ],
+      "expectStatus": "ACTIVE"
+    }
+  ]
+}

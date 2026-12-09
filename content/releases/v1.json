@@ -1,0 +1,24 @@
+{
+  "packId": "falaup-core-v1",
+  "contentVersion": "1.0.0",
+  "feedbackRulesPath": "content/shared/feedback_rules.v1.json",
+  "changelog": "Pacote inicial v1 com todos os 16 cenários reais migrados para JSON declarativo validado e 12 regras revisadas de feedback linguístico.",
+  "scenarios": [
+    {"id": "daily_coffee_shop", "path": "content/scenarios/daily_coffee_shop.json"},
+    {"id": "daily_store_return", "path": "content/scenarios/daily_store_return.json"},
+    {"id": "daily_doctor_visit", "path": "content/scenarios/daily_doctor_visit.json"},
+    {"id": "daily_apartment_viewing", "path": "content/scenarios/daily_apartment_viewing.json"},
+    {"id": "travel_airport_checkin", "path": "content/scenarios/travel_airport_checkin.json"},
+    {"id": "travel_hotel_issue", "path": "content/scenarios/travel_hotel_issue.json"},
+    {"id": "travel_restaurant_order", "path": "content/scenarios/travel_restaurant_order.json"},
+    {"id": "travel_immigration", "path": "content/scenarios/travel_immigration.json"},
+    {"id": "work_job_interview", "path": "content/scenarios/work_job_interview.json"},
+    {"id": "work_daily_standup", "path": "content/scenarios/work_daily_standup.json"},
+    {"id": "work_deadline_negotiation", "path": "content/scenarios/work_deadline_negotiation.json"},
+    {"id": "work_networking", "path": "content/scenarios/work_networking.json"},
+    {"id": "social_party_icebreaker", "path": "content/scenarios/social_party_icebreaker.json"},
+    {"id": "social_weekend_plans", "path": "content/scenarios/social_weekend_plans.json"},
+    {"id": "social_small_talk", "path": "content/scenarios/social_small_talk.json"},
+    {"id": "social_movies_hobbies", "path": "content/scenarios/social_movies_hobbies.json"}
+  ]
+}

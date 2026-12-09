@@ -97,15 +97,18 @@ fun NotebookScreen(
             .fillMaxSize()
             .testTag("notebook_screen"),
         contentPadding = PaddingValues(
-            start = 18.dp,
-            end = 18.dp,
-            top = 12.dp,
-            bottom = contentPadding.calculateBottomPadding() + 24.dp
+            start = 16.dp,
+            end = 16.dp,
+            top = 16.dp,
+            bottom = contentPadding.calculateBottomPadding() + 32.dp
         ),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(
+                modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(
                     text = "${universe.notebookLabelPt} de frases",
                     style = MaterialTheme.typography.headlineLarge,
@@ -202,12 +205,12 @@ fun NotebookScreen(
                 item {
                     TactileCard(
                         modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(28.dp)
+                        contentPadding = PaddingValues(24.dp)
                     ) {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             UniverseMascot(
                                 universe = universe,
@@ -227,11 +230,11 @@ fun NotebookScreen(
                                 textAlign = TextAlign.Center
                             )
                             if (phrases.isEmpty()) {
-                                Spacer(Modifier.height(4.dp))
+                                Spacer(Modifier.height(8.dp))
                                 TactileButton(
                                     text = stringResource(R.string.home_empty_session_cta),
                                     onClick = onExploreScenarios,
-                                    height = 46.dp
+                                    height = 48.dp
                                 )
                             }
                         }
@@ -278,7 +281,7 @@ fun NotebookScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         if (phrase.portugueseText.isNotBlank()) {
-                            Spacer(Modifier.height(3.dp))
+                            Spacer(Modifier.height(4.dp))
                             Text(
                                 text = phrase.portugueseText,
                                 style = MaterialTheme.typography.bodySmall,
@@ -293,7 +296,7 @@ fun NotebookScreen(
                                 color = MaterialTheme.colorScheme.tertiary
                             )
                         }
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(16.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -336,7 +339,7 @@ fun NotebookScreen(
                                         else MaterialTheme.colorScheme.surfaceVariant
                                     )
                                     .clickable { onToggleMastered(phrase) }
-                                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
@@ -345,7 +348,7 @@ fun NotebookScreen(
                                     tint = if (phrase.mastered) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(16.dp)
                                 )
-                                Spacer(Modifier.width(5.dp))
+                                Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = if (phrase.mastered) "Dominada" else "Marcar dominada",
                                     style = MaterialTheme.typography.labelSmall,
@@ -362,12 +365,12 @@ fun NotebookScreen(
                 item {
                     TactileCard(
                         modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(28.dp)
+                        contentPadding = PaddingValues(24.dp)
                     ) {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             UniverseMascot(
                                 universe = universe,
@@ -384,11 +387,11 @@ fun NotebookScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
                             )
-                            Spacer(Modifier.height(4.dp))
+                            Spacer(Modifier.height(8.dp))
                             TactileButton(
                                 text = stringResource(R.string.home_empty_session_cta),
                                 onClick = onExploreScenarios,
-                                height = 46.dp
+                                height = 48.dp
                             )
                         }
                     }
@@ -430,7 +433,7 @@ fun NotebookScreen(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(12.dp))
                                         .background(MaterialTheme.colorScheme.primaryContainer)
-                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
                                 ) {
                                     Text(
                                         text = "${session.overallScore}%",
@@ -478,7 +481,7 @@ private fun SegmentTab(
                 ) else Modifier
             )
             .clickable(onClick = onClick)
-            .padding(vertical = 11.dp, horizontal = 8.dp),
+            .padding(vertical = 12.dp, horizontal = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -514,9 +517,9 @@ private fun PhraseDrillDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(22.dp),
+                    .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -528,7 +531,7 @@ private fun PhraseDrillDialog(
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(34.dp)) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = stringResource(R.string.cd_close)
@@ -544,9 +547,9 @@ private fun PhraseDrillDialog(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(16.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(18.dp),
+                        .padding(24.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -556,7 +559,7 @@ private fun PhraseDrillDialog(
                             textAlign = TextAlign.Center
                         )
                         if (current.portugueseText.isNotBlank()) {
-                            Spacer(Modifier.height(6.dp))
+                            Spacer(Modifier.height(8.dp))
                             Text(
                                 text = current.portugueseText,
                                 style = MaterialTheme.typography.bodyMedium,
@@ -566,19 +569,19 @@ private fun PhraseDrillDialog(
                         }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = { onSpeak("drill_norm_${current.id}", current.englishText, accent, 1.0f) }
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(8.dp))
                         Text("Normal")
                     }
                     OutlinedButton(
                         onClick = { onSpeak("drill_slow_${current.id}", current.englishText, accent, 0.72f) }
                     ) {
                         Icon(Icons.Rounded.SlowMotionVideo, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(8.dp))
                         Text("Lento")
                     }
                 }

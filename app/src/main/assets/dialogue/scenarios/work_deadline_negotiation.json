@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "id": "work_deadline_negotiation",
+  "version": 1,
+  "titlePt": "Negociando prazo com cliente",
+  "category": "work",
+  "level": "C1",
+  "persona": {"id": "hannah", "name": "Hannah", "rolePt": "Diretora de Produto (Cliente)", "formality": "executive"},
+  "initialNode": "ask_risk",
+  "openingReply": "opening",
+  "fallbackReply": "clarify_general",
+  "facts": {
+    "risk": {"type": "enum", "values": ["quality", "testing", "scope"]},
+    "proposal": {"type": "enum", "values": ["two_phases", "core_friday", "next_week"]},
+    "followup": {"type": "enum", "values": ["email_recap", "checklist", "timeline"]},
+    "confirmed": {"type": "boolean"}
+  },
+  "entities": {
+    "risk": {
+      "quality": ["quality", "quality at risk", "bugs", "reliability"],
+      "testing": ["testing", "qa", "not enough testing", "skipping tests"],
+      "scope": ["full scope", "scope", "trade offs", "trade-offs", "too tight"]
+    },
+    "proposal": {
+      "two_phases": ["two phases", "phased", "split the delivery", "phase two", "tuesday"],
+      "core_friday": ["core workflow", "mvp", "top two screens", "prioritize"],
+      "next_week": ["next week", "monday", "wednesday", "extra time"]
+    },
+    "followup": {
+      "email_recap": ["email", "written recap", "send a recap", "email recap"],
+      "checklist": ["checklist", "phase one checklist", "list"],
+      "timeline": ["updated timeline", "timeline", "schedule", "plan"]
+    }
+  },
+  "intents": [
+    {"id": "greet", "category": "greeting", "patterns": ["hi", "hello", "thanks for the call"], "requires": []},
+    {
+      "id": "explain_risk",
+      "category": "normal",
+      "patterns": [
+        "i understand the urgency rushing puts {risk} at risk",
+        "rushing compromises {risk}",
+        "rushing impacts {risk}",
+        "i understand however {risk}",
+        "we need to protect {risk}",
+        "let us look at the {risk}",
+        "risk to {risk}",
+        "puts {risk} at risk",
+        "{risk}"
+      ],
+      "requires": ["risk"],
+      "aux": ["understand", "urgency", "priority", "rushing"]
+    },
+    {
+      "id": "propose_plan",
+      "category": "normal",
+      "patterns": [
+        "we can split into {proposal}",
+        "what if we do {proposal}",
+        "we can ship {proposal}",
+        "i suggest {proposal}",
+        "let us deliver {proposal}",
+        "how about {proposal}",
+        "{proposal}"
+      ],
+      "requires": ["proposal"],
+      "aux": ["friday", "deliver", "ship", "phase"]
+    },
+    {
+      "id": "commit_followup",
+      "category": "normal",
+      "patterns": [
+        "i will send the {followup}",
+        "i will email the {followup}",
+        "i will share the {followup}",
+        "yes i will send a {followup}",
+        "absolutely i will share the {followup}",
+        "{followup}"
+      ],
+      "requires": ["followup"]
+    },
+    {"id": "ask_help", "category": "help", "patterns": ["could you repeat that", "i do not understand", "help"], "requires": []},
+    {"id": "reset", "category": "cancel", "patterns": ["start over"], "requires": []},
+    {"id": "confirm", "category": "normal", "patterns": ["yes", "agreed", "sounds good", "thank you", "speak soon", "deal", "i agree"], "requires": []}
+  ],
+  "nodes": [
+    {
+      "id": "ask_risk",
+      "prompt": "ask_risk",
+      "clarifyPrompt": "clarify_risk",
+      "suggestions": [
+        {"en": "I understand the urgency; rushing puts quality at risk.", "pt": "Entendo a urgência; apressar coloca a qualidade em risco."},
+        {"en": "Let's look at the trade-offs of the full scope.", "pt": "Vamos avaliar os impactos do escopo completo."}
+      ]
+    },
+    {
+      "id": "ask_proposal",
+      "prompt": "ask_proposal",
+      "clarifyPrompt": "clarify_proposal",
+      "suggestions": [
+        {"en": "What if we do two phases?", "pt": "E se fizermos em duas fases?"},
+        {"en": "We can ship the core workflow by Friday.", "pt": "Podemos entregar o fluxo principal na sexta."}
+      ]
+    },
+    {
+      "id": "ask_followup",
+      "prompt": "ask_followup",
+      "clarifyPrompt": "clarify_followup",
+      "suggestions": [
+        {"en": "I'll send the updated timeline right after this call.", "pt": "Vou enviar o cronograma atualizado logo após esta call."},
+        {"en": "I'll email the written recap today.", "pt": "Vou enviar o resumo por escrito por e-mail hoje."}
+      ]
+    },
+    {
+      "id": "confirm_deal",
+      "prompt": "confirm_deal",
+      "clarifyPrompt": "clarify_confirm",
+      "suggestions": [
+        {"en": "Sounds good, thank you Hannah! Speak soon.", "pt": "Parece ótimo, obrigado Hannah! Falamos em breve."},
+        {"en": "I agree, deal!", "pt": "Concordo, fechado!"}
+      ]
+    },
+    {"id": "finished", "terminal": true, "prompt": "goodbye"}
+  ],
+  "transitions": [
+    {"id": "t_greet", "from": ["ask_risk"], "intent": "greet", "priority": 60, "actions": [], "next": "stay", "reply": "greet_reply"},
+    {"id": "t_reset", "from": ["ask_risk", "ask_proposal", "ask_followup", "confirm_deal"], "intent": "reset", "priority": 200, "actions": [{"op": "clear_fact", "key": "risk"}, {"op": "clear_fact", "key": "proposal"}, {"op": "clear_fact", "key": "followup"}, {"op": "clear_fact", "key": "confirmed"}], "next": "ask_risk", "reply": "reset_reply"},
+    {"id": "t_risk", "from": ["ask_risk", "ask_proposal", "ask_followup", "confirm_deal"], "intent": "explain_risk", "priority": 120, "actions": [{"op": "set_fact", "key": "risk", "entity": "risk"}, {"op": "set_fact", "key": "proposal", "entity": "proposal", "optional": true}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_prop", "from": ["ask_proposal", "ask_followup", "confirm_deal"], "intent": "propose_plan", "priority": 115, "when": {"has_fact": "risk"}, "actions": [{"op": "set_fact", "key": "proposal", "entity": "proposal"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_fu", "from": ["ask_proposal", "ask_followup", "confirm_deal"], "intent": "commit_followup", "priority": 115, "when": {"has_fact": "risk"}, "actions": [{"op": "set_fact", "key": "followup", "entity": "followup"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_help", "from": ["ask_risk", "ask_proposal", "ask_followup", "confirm_deal"], "intent": "ask_help", "priority": 105, "actions": [], "next": "stay", "reply": "help_repeat", "alsoPromptCurrentNode": true},
+    {"id": "t_confirm", "from": ["confirm_deal"], "intent": "confirm", "priority": 120, "when": {"all": [{"has_fact": "risk"}, {"has_fact": "proposal"}, {"has_fact": "followup"}]}, "actions": [{"op": "set_fact", "key": "confirmed", "value": true}], "next": "finished"}
+  ],
+  "nextMissing": [
+    {"fact": "risk", "node": "ask_risk"},
+    {"fact": "proposal", "node": "ask_proposal"},
+    {"fact": "followup", "node": "ask_followup"}
+  ],
+  "whenAllPresent": "confirm_deal",
+  "responses": {
+    "opening": [{"id": "a", "en": "Thanks for jumping on a quick call. Leadership moved the demo up — can we deliver the entire feature set by this Friday?", "pt": "Obrigada por entrar na call. A liderança adiantou a demo — conseguimos entregar todas as funcionalidades até esta sexta?"}],
+    "ask_risk": [{"id": "a", "en": "What is the main risk of pulling everything forward to Friday — quality, testing, or scope trade-offs?", "pt": "Qual é o principal risco de antecipar tudo para sexta — qualidade, testes ou escopo?"}],
+    "greet_reply": [{"id": "a", "en": "Hi! Can we safely ship everything by Friday?", "pt": "Oi! Conseguimos entregar tudo com segurança até sexta?"}],
+    "ask_proposal": [{"id": "a", "en": "Fair point on {risk} — we definitely don't want issues during the executive demo. What alternative delivery plan would you suggest?", "pt": "Bom ponto sobre {risk} — não queremos problemas na demo executiva. Que plano alternativo de entrega você sugere?"}],
+    "ask_followup": [{"id": "a", "en": "Going with {proposal} sounds very smart. Can you send a quick written recap, timeline, or checklist so I can align leadership?", "pt": "Seguir com {proposal} parece muito inteligente. Pode enviar um resumo, cronograma ou checklist para alinhar com a liderança?"}],
+    "confirm_deal": [{"id": "a", "en": "So we protect {risk}, ship via {proposal}, and you'll follow up with {followup}. Agreed?", "pt": "Então protegemos {risk}, entregamos via {proposal} e você envia {followup}. Combinado?"}],
+    "reset_reply": [{"id": "a", "en": "Alright, let's revisit the timeline question from the start.", "pt": "Certo, vamos rever a questão do prazo desde o início."}],
+    "help_repeat": [{"id": "a", "en": "Sure, let me repeat.", "pt": "Claro, vou repetir."}],
+    "goodbye": [{"id": "a", "en": "Brilliant — I appreciate your transparency and proactive plan. Speak soon!", "pt": "Excelente — agradeço sua transparência e plano proativo. Falamos em breve!"}],
+    "clarify_risk": [{"id": "a", "en": "Mention the trade-off: quality, testing, or full scope.", "pt": "Mencione o impacto: quality, testing ou full scope."}],
+    "clarify_proposal": [{"id": "a", "en": "Suggest an alternative: two phases, core workflow by Friday, or next week.", "pt": "Sugira uma alternativa: two phases, core workflow ou next week."}],
+    "clarify_followup": [{"id": "a", "en": "Let me know if you'll send an email recap, checklist, or updated timeline.", "pt": "Diga se vai enviar email recap, checklist ou updated timeline."}],
+    "clarify_confirm": [{"id": "a", "en": "Say \"I agree\" or \"Sounds good\" to close the alignment.", "pt": "Diga \"I agree\" ou \"Sounds good\" para fechar o alinhamento."}],
+    "clarify_general": [{"id": "a", "en": "Could you clarify that point?", "pt": "Poderia esclarecer esse ponto?"}]
+  },
+  "labels": {
+    "risk": {
+      "quality": {"en": "product quality", "pt": "qualidade do produto"},
+      "testing": {"en": "testing coverage", "pt": "cobertura de testes"},
+      "scope": {"en": "scope trade-offs", "pt": "concessões de escopo"}
+    },
+    "proposal": {
+      "two_phases": {"en": "two delivery phases", "pt": "duas fases de entrega"},
+      "core_friday": {"en": "core workflow by Friday", "pt": "fluxo principal até sexta"},
+      "next_week": {"en": "full delivery next week", "pt": "entrega completa na próxima semana"}
+    },
+    "followup": {
+      "email_recap": {"en": "a written email recap", "pt": "um resumo por e-mail"},
+      "checklist": {"en": "a phase-one checklist", "pt": "um checklist da fase um"},
+      "timeline": {"en": "the updated timeline", "pt": "o cronograma atualizado"}
+    }
+  },
+  "missions": [
+    {"id": "risk", "titlePt": "Explicar o risco de antecipar o escopo", "required": true, "when": {"has_fact": "risk"}},
+    {"id": "proposal", "titlePt": "Propor entrega em fases ou nova data", "required": true, "when": {"has_fact": "proposal"}},
+    {"id": "followup", "titlePt": "Alinhar envio do resumo por escrito", "required": true, "when": {"has_fact": "followup"}},
+    {"id": "confirm", "titlePt": "Fechar o acordo com a cliente", "required": true, "when": {"fact_equals": {"key": "confirmed", "value": true}}}
+  ],
+  "feedbackRuleIds": ["grammar.agree_be", "grammar.depend_on", "grammar.information_uncountable", "grammar.explain_me", "grammar.return_back"],
+  "targetVocabulary": ["quality", "trade-offs", "two phases", "core workflow", "written recap", "timeline"]
+}

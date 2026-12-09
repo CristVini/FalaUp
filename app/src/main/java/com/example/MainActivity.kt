@@ -66,9 +66,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.GamificationRules
 import com.example.data.ProgressRepository
 import com.example.data.ScenarioCatalog
-import com.example.data.ai.AiConversationRepository
-import com.example.data.ai.SampleAiConversationRepository
+import com.example.data.dialogue.AssetScenarioPackLoader
+import com.example.data.dialogue.DialogueSessionRepository
 import com.example.data.local.FalaUpDatabase
+import com.falaup.dialogue.runtime.RuleBasedDialogueEngine
 import com.example.model.AppUniverse
 import com.example.model.MainTab
 import com.example.model.Scenario
@@ -104,7 +105,8 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var voiceController: VoiceController
     private lateinit var progressRepository: ProgressRepository
-    private lateinit var aiRepository: AiConversationRepository
+    private lateinit var packLoader: AssetScenarioPackLoader
+    private lateinit var sessionRepository: DialogueSessionRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -112,8 +114,11 @@ class MainActivity : ComponentActivity() {
 
         val db = FalaUpDatabase.getInstance(applicationContext)
         progressRepository = ProgressRepository(db.dao())
-        // Single AI interface backed by clearly labeled placeholder responses (Firebase declined)
-        aiRepository = SampleAiConversationRepository()
+        packLoader = AssetScenarioPackLoader(applicationContext.assets)
+        val feedbackRegistry = runCatching { packLoader.loadFeedbackRegistry() }
+            .getOrElse { com.falaup.dialogue.feedback.FeedbackRuleRegistry.defaultBuiltIn() }
+        val dialogueEngine = RuleBasedDialogueEngine(feedbackRegistry)
+        sessionRepository = DialogueSessionRepository(db, dialogueEngine)
         voiceController = VoiceController(applicationContext)
 
         setContent {
@@ -121,7 +126,7 @@ class MainActivity : ComponentActivity() {
                 factory = MainViewModel.Factory(progressRepository)
             )
             val roleplayViewModel: RoleplayViewModel = viewModel(
-                factory = RoleplayViewModel.Factory(aiRepository, progressRepository)
+                factory = RoleplayViewModel.Factory(packLoader, sessionRepository)
             )
 
             FalaUpAppRoot(
@@ -176,6 +181,7 @@ private fun FalaUpAppRoot(
     val filterState by mainViewModel.filterState.collectAsStateWithLifecycle()
     val toastMessage by mainViewModel.toastMessage.collectAsStateWithLifecycle()
     val roleplayState by roleplayViewModel.uiState.collectAsStateWithLifecycle()
+    val activeDraft by roleplayViewModel.activeDraft.collectAsStateWithLifecycle()
     val voiceState by voiceController.state.collectAsStateWithLifecycle()
 
     val savedLowerSet = remember(savedPhrases) {
@@ -322,16 +328,33 @@ private fun FalaUpAppRoot(
                 }
 
                 is AppDestination.Briefing -> {
+                    LaunchedEffect(dest.scenario.id) {
+                        roleplayViewModel.checkActiveDraft(dest.scenario.id)
+                    }
                     BriefingScreen(
                         scenario = dest.scenario,
                         isDailyChallenge = dest.isDailyChallenge,
                         defaultAccent = profile.accent,
                         defaultSpeechRate = profile.speechRate,
                         speakingId = voiceState.speakingId,
+                        activeDraft = activeDraft?.takeIf { it.scenarioId == dest.scenario.id && it.userTurnsCount > 0 },
                         onSpeak = voiceController::speak,
                         onBack = {
                             voiceController.stopSpeaking()
                             destination = AppDestination.Shell
+                        },
+                        onResumeConversation = { draftSessionId ->
+                            voiceController.stopSpeaking()
+                            roleplayViewModel.resumeSession(
+                                sessionId = draftSessionId,
+                                scenario = dest.scenario,
+                                autoPlayAudio = profile.autoPlayAudio,
+                                initialSavedPhrasesLower = savedLowerSet,
+                                fallbackAccent = profile.accent,
+                                fallbackSpeechRate = profile.speechRate,
+                                isDailyChallenge = dest.isDailyChallenge
+                            )
+                            destination = AppDestination.Roleplay
                         },
                         onStartConversation = { chosenAccent, chosenRate ->
                             voiceController.stopSpeaking()
@@ -352,7 +375,8 @@ private fun FalaUpAppRoot(
                     RoleplayScreen(
                         uiState = roleplayState,
                         voiceState = voiceState,
-                        onSendText = roleplayViewModel::sendUserMessage,
+                        onSendText = { text, source -> roleplayViewModel.sendUserMessage(text, source) },
+                        onRetryPendingTurn = roleplayViewModel::retryPendingTurn,
                         onInputTextChange = roleplayViewModel::setInputText,
                         onToggleInputMode = roleplayViewModel::toggleInputMode,
                         onSetInputMode = roleplayViewModel::setInputMode,
@@ -381,6 +405,7 @@ private fun FalaUpAppRoot(
                         onDiscardAndExit = {
                             voiceController.stopSpeaking()
                             voiceController.cancelListening()
+                            roleplayViewModel.discardAndAbandonCurrentSession()
                             destination = AppDestination.Shell
                         }
                     )
@@ -425,7 +450,7 @@ private fun FalaUpAppRoot(
                     hostState = snackbarHostState,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = 86.dp)
+                        .padding(bottom = 88.dp)
                 )
             }
 
@@ -523,7 +548,7 @@ private fun AdaptiveMainShell(
                 snackbarHost = {
                     SnackbarHost(
                         hostState = snackbarHostState,
-                        modifier = Modifier.padding(bottom = 78.dp)
+                        modifier = Modifier.padding(bottom = 80.dp)
                     )
                 }
             ) { innerPadding ->
@@ -540,7 +565,7 @@ private fun AdaptiveMainShell(
                     ) {
                         content(
                             PaddingValues(
-                                bottom = innerPadding.calculateBottomPadding() + 86.dp
+                                bottom = innerPadding.calculateBottomPadding() + 88.dp
                             )
                         )
                     }

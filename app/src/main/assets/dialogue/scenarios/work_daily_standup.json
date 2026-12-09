@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 1,
+  "id": "work_daily_standup",
+  "version": 1,
+  "titlePt": "Daily stand-up de equipe",
+  "category": "work",
+  "level": "B1_B2",
+  "persona": {"id": "devon", "name": "Devon", "rolePt": "Tech Lead", "formality": "casual"},
+  "initialNode": "ask_yesterday",
+  "openingReply": "opening",
+  "fallbackReply": "clarify_general",
+  "facts": {
+    "yesterday": {"type": "enum", "values": ["login", "bugs", "report", "presentation", "api"]},
+    "today": {"type": "enum", "values": ["testing", "onboarding", "reviews", "docs", "deploy"]},
+    "blocker": {"type": "enum", "values": ["none", "credentials", "design", "review_wait"]},
+    "confirmed": {"type": "boolean"}
+  },
+  "entities": {
+    "yesterday": {
+      "login": ["login screen", "login", "authentication"],
+      "bugs": ["bugs", "two small bugs", "bug fix", "fixed bugs", "bug fixes"],
+      "report": ["report", "the report", "analytics"],
+      "presentation": ["client presentation", "presentation", "slides"],
+      "api": ["api integration", "the api", "backend endpoint"]
+    },
+    "today": {
+      "testing": ["testing", "test the release", "unit tests", "qa", "test the new api"],
+      "onboarding": ["onboarding", "onboarding flow", "new screen"],
+      "reviews": ["code reviews", "code review", "pull requests"],
+      "docs": ["docs", "documentation", "update the docs"],
+      "deploy": ["deploy", "deployment", "release"]
+    },
+    "blocker": {
+      "none": ["no blockers", "none", "no blocker", "all clear", "not blocked", "nothing blocking"],
+      "credentials": ["api credentials", "credentials", "access", "permissions"],
+      "design": ["design feedback", "design", "figma", "mockups"],
+      "review_wait": ["waiting for review", "waiting on approval", "backend approval"]
+    }
+  },
+  "intents": [
+    {"id": "greet", "category": "greeting", "patterns": ["hi", "hello", "morning", "good morning", "hi team"], "requires": []},
+    {
+      "id": "report_yesterday",
+      "category": "normal",
+      "patterns": [
+        "yesterday i finished {yesterday}",
+        "yesterday i finished the {yesterday}",
+        "yesterday i wrapped up {yesterday}",
+        "yesterday i wrapped up the {yesterday}",
+        "yesterday i fixed {yesterday}",
+        "i finished the {yesterday}",
+        "i finished {yesterday}",
+        "i wrapped up the {yesterday}",
+        "i fixed {yesterday}",
+        "i completed the {yesterday}",
+        "{yesterday}"
+      ],
+      "requires": ["yesterday"]
+    },
+    {
+      "id": "report_today",
+      "category": "normal",
+      "patterns": [
+        "today i am working on {today}",
+        "today i am working on the {today}",
+        "today i am focusing on {today}",
+        "today i plan to do {today}",
+        "today i will work on {today}",
+        "today {today}",
+        "working on {today}",
+        "working on the {today}",
+        "focusing on {today}",
+        "{today}"
+      ],
+      "requires": ["today"]
+    },
+    {
+      "id": "report_blocker",
+      "category": "normal",
+      "patterns": [
+        "{blocker}",
+        "i am blocked waiting for {blocker}",
+        "i am waiting on {blocker}",
+        "waiting for {blocker}",
+        "blocked by {blocker}",
+        "{blocker} on my side",
+        "{blocker} on my end",
+        "no blockers right now"
+      ],
+      "requires": ["blocker"]
+    },
+    {"id": "ask_help", "category": "help", "patterns": ["could you repeat that", "i do not understand", "help"], "requires": []},
+    {"id": "reset", "category": "cancel", "patterns": ["start over", "reset my update"], "requires": []},
+    {"id": "confirm", "category": "normal", "patterns": ["yes", "thanks", "thanks devon", "all good", "sounds good", "that is all", "that is my update"], "requires": []}
+  ],
+  "nodes": [
+    {
+      "id": "ask_yesterday",
+      "prompt": "ask_yesterday",
+      "clarifyPrompt": "clarify_yesterday",
+      "suggestions": [
+        {"en": "Yesterday I wrapped up the login screen.", "pt": "Ontem eu finalizei a tela de login."},
+        {"en": "Morning! Yesterday I finished the report and fixed bugs.", "pt": "Bom dia! Ontem finalizei o relatório e corrigi bugs."}
+      ]
+    },
+    {
+      "id": "ask_today",
+      "prompt": "ask_today",
+      "clarifyPrompt": "clarify_today",
+      "suggestions": [
+        {"en": "Today I'm focusing on testing.", "pt": "Hoje estou focado em testes."},
+        {"en": "Today I'm working on the onboarding flow.", "pt": "Hoje estou trabalhando no fluxo de onboarding."}
+      ]
+    },
+    {
+      "id": "ask_blocker",
+      "prompt": "ask_blocker",
+      "clarifyPrompt": "clarify_blocker",
+      "suggestions": [
+        {"en": "I'm waiting on API credentials.", "pt": "Estou aguardando credenciais da API."},
+        {"en": "No blockers on my side!", "pt": "Sem bloqueios do meu lado!"}
+      ]
+    },
+    {
+      "id": "confirm_update",
+      "prompt": "confirm_update",
+      "clarifyPrompt": "clarify_confirm",
+      "suggestions": [
+        {"en": "Yes, that's my update. Thanks!", "pt": "Sim, essa é minha atualização. Obrigado!"},
+        {"en": "All good, thanks Devon!", "pt": "Tudo certo, obrigado Devon!"}
+      ]
+    },
+    {"id": "finished", "terminal": true, "prompt": "goodbye"}
+  ],
+  "transitions": [
+    {"id": "t_greet", "from": ["ask_yesterday"], "intent": "greet", "priority": 60, "actions": [], "next": "stay", "reply": "greet_reply"},
+    {"id": "t_reset", "from": ["ask_yesterday", "ask_today", "ask_blocker", "confirm_update"], "intent": "reset", "priority": 200, "actions": [{"op": "clear_fact", "key": "yesterday"}, {"op": "clear_fact", "key": "today"}, {"op": "clear_fact", "key": "blocker"}, {"op": "clear_fact", "key": "confirmed"}], "next": "ask_yesterday", "reply": "reset_reply"},
+    {"id": "t_yest", "from": ["ask_yesterday", "ask_today", "ask_blocker", "confirm_update"], "intent": "report_yesterday", "priority": 120, "actions": [{"op": "set_fact", "key": "yesterday", "entity": "yesterday"}, {"op": "set_fact", "key": "today", "entity": "today", "optional": true}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_today", "from": ["ask_today", "ask_blocker", "confirm_update"], "intent": "report_today", "priority": 115, "when": {"has_fact": "yesterday"}, "actions": [{"op": "set_fact", "key": "today", "entity": "today"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_blocker", "from": ["ask_today", "ask_blocker", "confirm_update"], "intent": "report_blocker", "priority": 115, "when": {"has_fact": "yesterday"}, "actions": [{"op": "set_fact", "key": "blocker", "entity": "blocker"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_help", "from": ["ask_yesterday", "ask_today", "ask_blocker", "confirm_update"], "intent": "ask_help", "priority": 105, "actions": [], "next": "stay", "reply": "help_repeat", "alsoPromptCurrentNode": true},
+    {"id": "t_confirm", "from": ["confirm_update"], "intent": "confirm", "priority": 120, "when": {"all": [{"has_fact": "yesterday"}, {"has_fact": "today"}, {"has_fact": "blocker"}]}, "actions": [{"op": "set_fact", "key": "confirmed", "value": true}], "next": "finished"}
+  ],
+  "nextMissing": [
+    {"fact": "yesterday", "node": "ask_yesterday"},
+    {"fact": "today", "node": "ask_today"},
+    {"fact": "blocker", "node": "ask_blocker"}
+  ],
+  "whenAllPresent": "confirm_update",
+  "responses": {
+    "opening": [{"id": "a", "en": "Morning everyone! Ready for our quick stand-up? How did yesterday go for you?", "pt": "Bom dia pessoal! Prontos para nossa daily rápida? Como foi ontem para você?"}],
+    "ask_yesterday": [{"id": "a", "en": "What did you wrap up yesterday — login screen, bug fixes, report, presentation, or API?", "pt": "O que você concluiu ontem — tela de login, bugs, relatório, apresentação ou API?"}],
+    "greet_reply": [{"id": "a", "en": "Morning! What did you finish yesterday?", "pt": "Bom dia! O que você finalizou ontem?"}],
+    "ask_today": [{"id": "a", "en": "Nice work on {yesterday}! What's on your plate for today?", "pt": "Bom trabalho em {yesterday}! O que está na sua lista para hoje?"}],
+    "ask_blocker": [{"id": "a", "en": "Clear plan focusing on {today}. Any blockers the team can help with?", "pt": "Plano claro focando em {today}. Algum bloqueio em que o time possa ajudar?"}],
+    "confirm_update": [{"id": "a", "en": "Logged: finished {yesterday}, today {today}, blockers: {blocker}. Anything else before we move on?", "pt": "Registrado: concluiu {yesterday}, hoje {today}, bloqueios: {blocker}. Mais algo antes de seguirmos?"}],
+    "reset_reply": [{"id": "a", "en": "No worries, go ahead from the top — what did you finish yesterday?", "pt": "Sem problemas, pode começar de novo — o que você finalizou ontem?"}],
+    "help_repeat": [{"id": "a", "en": "Sure, repeating the question!", "pt": "Claro, repetindo a pergunta!"}],
+    "goodbye": [{"id": "a", "en": "Awesome, thanks for the crisp update! I'll ping you right after the call if anything comes up.", "pt": "Ótimo, obrigado pela atualização objetiva! Te chamo após a call se precisar."}],
+    "clarify_yesterday": [{"id": "a", "en": "Tell me one task from yesterday: login screen, bugs, report, presentation, or API.", "pt": "Conte uma tarefa de ontem: login screen, bugs, report, presentation ou API."}],
+    "clarify_today": [{"id": "a", "en": "What will you work on today — testing, onboarding, code reviews, docs, or deploy?", "pt": "No que vai trabalhar hoje — testing, onboarding, code reviews, docs ou deploy?"}],
+    "clarify_blocker": [{"id": "a", "en": "Any blocker? Say \"No blockers\", \"API credentials\", \"design feedback\", or \"waiting for review\".", "pt": "Algum bloqueio? Diga \"No blockers\", \"API credentials\", \"design feedback\" ou \"waiting for review\"."}],
+    "clarify_confirm": [{"id": "a", "en": "Say \"That's my update\" or change any part of your stand-up.", "pt": "Diga \"That's my update\" ou atualize algum ponto da daily."}],
+    "clarify_general": [{"id": "a", "en": "Sorry, audio broke up a bit — could you repeat?", "pt": "Desculpe, cortou um pouco — pode repetir?"}]
+  },
+  "labels": {
+    "yesterday": {
+      "login": {"en": "the login screen", "pt": "a tela de login"},
+      "bugs": {"en": "bug fixes", "pt": "correção de bugs"},
+      "report": {"en": "the report", "pt": "o relatório"},
+      "presentation": {"en": "the client presentation", "pt": "a apresentação do cliente"},
+      "api": {"en": "the API integration", "pt": "a integração de API"}
+    },
+    "today": {
+      "testing": {"en": "testing", "pt": "testes"},
+      "onboarding": {"en": "the onboarding flow", "pt": "o fluxo de onboarding"},
+      "reviews": {"en": "code reviews", "pt": "revisões de código"},
+      "docs": {"en": "documentation", "pt": "documentação"},
+      "deploy": {"en": "deployment", "pt": "deploy"}
+    },
+    "blocker": {
+      "none": {"en": "no blockers", "pt": "sem bloqueios"},
+      "credentials": {"en": "waiting on API credentials", "pt": "aguardando credenciais da API"},
+      "design": {"en": "waiting on design feedback", "pt": "aguardando retorno de design"},
+      "review_wait": {"en": "waiting for review approval", "pt": "aguardando aprovação de revisão"}
+    }
+  },
+  "missions": [
+    {"id": "yesterday", "titlePt": "Contar o que concluiu ontem", "required": true, "when": {"has_fact": "yesterday"}},
+    {"id": "today", "titlePt": "Informar sua tarefa de hoje", "required": true, "when": {"has_fact": "today"}},
+    {"id": "blocker", "titlePt": "Informar bloqueios (ou ausência deles)", "required": true, "when": {"has_fact": "blocker"}},
+    {"id": "confirm", "titlePt": "Encerrar a atualização", "required": true, "when": {"fact_equals": {"key": "confirmed", "value": true}}}
+  ],
+  "feedbackRuleIds": ["grammar.agree_be", "grammar.depend_on", "grammar.information_uncountable", "grammar.need_to_verb", "grammar.people_is"],
+  "targetVocabulary": ["wrapped up", "yesterday", "onboarding", "code reviews", "no blockers"]
+}

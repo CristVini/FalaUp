@@ -20,6 +20,9 @@ interface FalaUpDao {
     @Query("SELECT * FROM session_records ORDER BY createdAtMs DESC")
     fun observeSessions(): Flow<List<SessionRecordEntity>>
 
+    @Query("SELECT * FROM session_records WHERE sessionUuid = :sessionUuid LIMIT 1")
+    suspend fun findSessionRecordByUuid(sessionUuid: String): SessionRecordEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSession(session: SessionRecordEntity): Long
 
@@ -40,4 +43,69 @@ interface FalaUpDao {
 
     @Query("DELETE FROM saved_phrases WHERE id = :id")
     suspend fun deletePhraseById(id: Long)
+
+    // ── Deterministic Dialogue Engine v3 tables ──────────────────────────────
+
+    @Query("SELECT * FROM dialogue_sessions WHERE sessionId = :sessionId LIMIT 1")
+    suspend fun getDialogueSession(sessionId: String): DialogueSessionEntity?
+
+    @Query("SELECT * FROM dialogue_sessions WHERE scenarioId = :scenarioId AND status = 'ACTIVE' ORDER BY updatedAtMs DESC LIMIT 1")
+    suspend fun findLatestActiveSession(scenarioId: String): DialogueSessionEntity?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertDialogueSession(entity: DialogueSessionEntity)
+
+    @Query(
+        """
+        UPDATE dialogue_sessions
+        SET snapshotJson = :snapshotJson,
+            messagesJson = :messagesJson,
+            status = :status,
+            revision = :newRevision,
+            updatedAtMs = :updatedAtMs
+        WHERE sessionId = :sessionId AND revision = :expectedRevision
+        """
+    )
+    suspend fun updateDialogueSessionOptimistic(
+        sessionId: String,
+        expectedRevision: Int,
+        newRevision: Int,
+        snapshotJson: String,
+        messagesJson: String,
+        status: String,
+        updatedAtMs: Long
+    ): Int
+
+    @Query("UPDATE dialogue_sessions SET status = :status, updatedAtMs = :updatedAtMs WHERE sessionId = :sessionId")
+    suspend fun updateDialogueSessionStatus(sessionId: String, status: String, updatedAtMs: Long)
+
+    @Query("SELECT * FROM dialogue_turns WHERE sessionId = :sessionId AND turnId = :turnId LIMIT 1")
+    suspend fun findDialogueTurn(sessionId: String, turnId: String): DialogueTurnEntity?
+
+    @Query("SELECT COUNT(*) FROM dialogue_turns WHERE sessionId = :sessionId")
+    suspend fun countDialogueTurns(sessionId: String): Int
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertDialogueTurn(turn: DialogueTurnEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLearningEvidence(items: List<LearningEvidenceEntity>)
+
+    @Query("SELECT * FROM learning_evidence WHERE sessionId = :sessionId ORDER BY id ASC")
+    suspend fun getLearningEvidenceForSession(sessionId: String): List<LearningEvidenceEntity>
+
+    @Query("SELECT * FROM review_schedule WHERE itemKey = :itemKey LIMIT 1")
+    suspend fun getReviewScheduleItem(itemKey: String): ReviewScheduleEntity?
+
+    @Query("SELECT * FROM review_schedule ORDER BY nextReviewEpochDay ASC")
+    suspend fun getAllReviewScheduleItems(): List<ReviewScheduleEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertReviewScheduleItem(item: ReviewScheduleEntity)
+
+    @Query("SELECT * FROM reward_ledger WHERE rewardKey = :rewardKey LIMIT 1")
+    suspend fun findRewardByKey(rewardKey: String): RewardLedgerEntity?
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertRewardIgnore(reward: RewardLedgerEntity): Long
 }

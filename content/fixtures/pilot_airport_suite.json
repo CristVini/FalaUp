@@ -1,0 +1,44 @@
+{
+  "fixtures": [
+    {
+      "name": "airport_happy_path_with_lateral_gate_question",
+      "scenarioId": "travel_airport_checkin",
+      "scenarioVersion": 1,
+      "seed": 42,
+      "steps": [
+        {"input": "I'm flying to Miami.", "expectOutcome": "ACCEPTED", "expectNode": "ask_seat", "expectFacts": {"destination": "miami"}},
+        {"input": "Could I have a window seat, please?", "expectOutcome": "ACCEPTED", "expectNode": "ask_baggage", "expectFacts": {"seat": "window"}},
+        {"input": "Which gate is it?", "expectOutcome": "ACCEPTED", "expectNode": "ask_baggage"},
+        {"input": "Just this carry-on.", "expectOutcome": "ACCEPTED", "expectNode": "confirm_checkin", "expectFacts": {"baggage": "carry_on"}},
+        {"input": "Actually, make it an aisle seat.", "expectOutcome": "ACCEPTED", "expectNode": "confirm_checkin", "expectFacts": {"seat": "aisle"}},
+        {"input": "Yes, that's right.", "expectOutcome": "FINISHED", "expectNode": "finished", "expectFacts": {"confirmed": true}}
+      ],
+      "expectRequiredMissionsAchieved": 4,
+      "expectStatus": "COMPLETED"
+    },
+    {
+      "name": "airport_cancel_revokes_missions",
+      "scenarioId": "travel_airport_checkin",
+      "scenarioVersion": 1,
+      "seed": 9,
+      "steps": [
+        {"input": "Flying to London.", "expectOutcome": "ACCEPTED", "expectNode": "ask_seat", "expectFacts": {"destination": "london"}},
+        {"input": "Cancel my check in.", "expectOutcome": "ACCEPTED", "expectNode": "ask_destination", "expectAbsentFacts": ["destination"], "expectMissionsRevoked": ["destination"]}
+      ],
+      "expectRequiredMissionsAchieved": 0,
+      "expectStatus": "ACTIVE"
+    },
+    {
+      "name": "airport_negative_off_topic",
+      "scenarioId": "travel_airport_checkin",
+      "scenarioVersion": 1,
+      "seed": 21,
+      "steps": [
+        {"input": "yes", "expectNode": "ask_destination"},
+        {"input": "I want a large cappuccino.", "expectNode": "ask_destination"}
+      ],
+      "expectRequiredMissionsAchieved": 0,
+      "expectStatus": "ACTIVE"
+    }
+  ]
+}

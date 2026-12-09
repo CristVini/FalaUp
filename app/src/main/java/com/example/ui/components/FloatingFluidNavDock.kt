@@ -43,7 +43,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.model.AppUniverse
 import com.example.model.MainTab
 import com.example.ui.theme.FalaUpThemeTokens
@@ -88,7 +87,7 @@ fun FloatingFluidNavDock(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         if (universe == AppUniverse.HEROES) {
@@ -157,7 +156,7 @@ fun FloatingFluidNavDock(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 6.dp, vertical = 6.dp),
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -218,7 +217,7 @@ private fun FloatingNavTabButton(
     Box(
         modifier = modifier
             .defaultMinSize(minHeight = 52.dp)
-            .padding(horizontal = 2.dp)
+            .padding(horizontal = 4.dp)
             .clip(pillShape)
             .background(pillColor)
             .then(
@@ -236,12 +235,12 @@ private fun FloatingNavTabButton(
                 onClick = onClick
             )
             .testTag(item.testTag)
-            .padding(vertical = 6.dp, horizontal = 4.dp),
+            .padding(vertical = 8.dp, horizontal = 4.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.offset(y = liftY)
         ) {
             Icon(
@@ -258,7 +257,6 @@ private fun FloatingNavTabButton(
             Text(
                 text = item.label,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 10.sp,
                     fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium
                 ),
                 color = contentColor,

@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "id": "social_small_talk",
+  "version": 1,
+  "titlePt": "Small talk no dia a dia",
+  "category": "social",
+  "level": "B1_B2",
+  "persona": {"id": "ben", "name": "Ben", "rolePt": "Vizinho do 4º andar", "formality": "friendly"},
+  "initialNode": "ask_opener",
+  "openingReply": "opening",
+  "fallbackReply": "clarify_general",
+  "facts": {
+    "opener": {"type": "enum", "values": ["dog", "weather", "both"]},
+    "tip_topic": {"type": "enum", "values": ["bakery", "coffee", "restaurant", "park"]},
+    "confirmed": {"type": "boolean"}
+  },
+  "entities": {
+    "opener": {
+      "both": ["adorable and sunny", "cute dog and nice weather"],
+      "dog": ["milo", "adorable", "cute", "love dogs", "puppy", "your dog"],
+      "weather": ["sunshine", "sunny", "weather is amazing", "beautiful day", "warm", "nice weather"]
+    },
+    "tip_topic": {
+      "bakery": ["bakery", "bread", "pastries", "sourdough"],
+      "coffee": ["coffee spot", "coffee shop", "coffee", "cafe"],
+      "restaurant": ["restaurant", "spots to eat", "dinner", "lunch", "food"],
+      "park": ["park", "running trail", "walk", "gym"]
+    }
+  },
+  "intents": [
+    {"id": "greet", "category": "greeting", "patterns": ["morning", "good morning", "hi ben", "hey", "hello"], "requires": []},
+    {"id": "comment_opener", "category": "normal", "patterns": ["milo is {opener}", "i {opener}", "the {opener}", "yes finally {opener}", "do not apologize {opener}", "{opener}"], "requires": ["opener"]},
+    {"id": "ask_tip", "category": "normal", "patterns": ["any favorite {tip_topic}", "any good {tip_topic} nearby", "can you recommend a {tip_topic}", "do you have a favorite {tip_topic}", "{tip_topic}"], "requires": ["tip_topic"]},
+    {"id": "ask_help", "category": "help", "patterns": ["could you repeat that", "i do not understand", "help"], "requires": []},
+    {"id": "reset", "category": "cancel", "patterns": ["start over"], "requires": []},
+    {"id": "confirm", "category": "normal", "patterns": ["have a great day", "have a good one", "see you around", "bye", "thanks", "thank you", "awesome tip", "i better head out"], "requires": []}
+  ],
+  "nodes": [
+    {
+      "id": "ask_opener",
+      "prompt": "ask_opener",
+      "clarifyPrompt": "clarify_opener",
+      "suggestions": [
+        {"en": "Don't apologize — Milo is adorable!", "pt": "Não se desculpe — o Milo é adorável!"},
+        {"en": "The weather is amazing today!", "pt": "O tempo está incrível hoje!"}
+      ]
+    },
+    {
+      "id": "ask_tip",
+      "prompt": "ask_tip",
+      "clarifyPrompt": "clarify_tip",
+      "suggestions": [
+        {"en": "Any favorite bakery nearby?", "pt": "Alguma padaria favorita por perto?"},
+        {"en": "Can you recommend a good coffee spot?", "pt": "Pode recomendar um bom café?"}
+      ]
+    },
+    {
+      "id": "confirm_bye",
+      "prompt": "confirm_bye",
+      "clarifyPrompt": "clarify_confirm",
+      "suggestions": [
+        {"en": "Awesome tip, thanks! Have a great day!", "pt": "Ótima dica, obrigado! Tenha um ótimo dia!"},
+        {"en": "See you around, Ben!", "pt": "Até mais, Ben!"}
+      ]
+    },
+    {"id": "finished", "terminal": true, "prompt": "goodbye"}
+  ],
+  "transitions": [
+    {"id": "t_greet", "from": ["ask_opener"], "intent": "greet", "priority": 60, "actions": [], "next": "stay", "reply": "greet_reply"},
+    {"id": "t_reset", "from": ["ask_opener", "ask_tip", "confirm_bye"], "intent": "reset", "priority": 200, "actions": [{"op": "clear_fact", "key": "opener"}, {"op": "clear_fact", "key": "tip_topic"}, {"op": "clear_fact", "key": "confirmed"}], "next": "ask_opener", "reply": "reset_reply"},
+    {"id": "t_opener", "from": ["ask_opener", "ask_tip", "confirm_bye"], "intent": "comment_opener", "priority": 120, "actions": [{"op": "set_fact", "key": "opener", "entity": "opener"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_tip", "from": ["ask_tip", "confirm_bye"], "intent": "ask_tip", "priority": 120, "when": {"has_fact": "opener"}, "actions": [{"op": "set_fact", "key": "tip_topic", "entity": "tip_topic"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_help", "from": ["ask_opener", "ask_tip", "confirm_bye"], "intent": "ask_help", "priority": 105, "actions": [], "next": "stay", "reply": "help_repeat", "alsoPromptCurrentNode": true},
+    {"id": "t_confirm", "from": ["confirm_bye"], "intent": "confirm", "priority": 120, "when": {"all": [{"has_fact": "opener"}, {"has_fact": "tip_topic"}]}, "actions": [{"op": "set_fact", "key": "confirmed", "value": true}], "next": "finished"}
+  ],
+  "nextMissing": [
+    {"fact": "opener", "node": "ask_opener"},
+    {"fact": "tip_topic", "node": "ask_tip"}
+  ],
+  "whenAllPresent": "confirm_bye",
+  "responses": {
+    "opening": [{"id": "a", "en": "Morning! Sorry, Milo gets way too excited in the elevator. Beautiful weather out there today, isn't it?", "pt": "Bom dia! Desculpa, o Milo fica animado demais no elevador. Tempo lindo lá fora hoje, não é?"}],
+    "ask_opener": [{"id": "a", "en": "Haha, Milo says hi — enjoying the sunny weather today?", "pt": "Haha, o Milo mandou oi — curtindo o dia ensolarado hoje?"}],
+    "greet_reply": [{"id": "a", "en": "Morning! Milo gets so excited to see new neighbors. Nice weather today, huh?", "pt": "Bom dia! O Milo fica todo animado com vizinhos novos. Tempo bom hoje, né?"}],
+    "ask_tip": [{"id": "a", "en": "So glad you said that ({opener})! By the way, welcome to the building — looking for any neighborhood recommendations?", "pt": "Que legal ({opener})! Aliás, bem-vindo ao prédio — procurando alguma dica do bairro?"}],
+    "confirm_bye": [{"id": "a", "en": "For {tip_topic}, definitely try Sunny Corner two blocks down — unbeatable! Heading out for work or errands?", "pt": "Para {tip_topic}, experimente o Sunny Corner dois quarteirões abaixo — imbatível! Saindo para o trabalho ou resolver coisas?"}],
+    "reset_reply": [{"id": "a", "en": "Haha, let's start our elevator chat again! Morning!", "pt": "Haha, vamos recomeçar nosso papo do elevador! Bom dia!"}],
+    "help_repeat": [{"id": "a", "en": "No problem, repeating!", "pt": "Sem problema, repetindo!"}],
+    "goodbye": [{"id": "a", "en": "You too! Enjoy the {tip_topic} spot and see you around the building!", "pt": "Para você também! Aproveite a dica de {tip_topic} e até mais pelo prédio!"}],
+    "clarify_opener": [{"id": "a", "en": "Comment on Milo (the dog) or the sunny weather today!", "pt": "Comente sobre o Milo (cachorro) ou o tempo ensolarado de hoje!"}],
+    "clarify_tip": [{"id": "a", "en": "Ask for a local tip about a bakery, coffee shop, restaurant, or park.", "pt": "Peça uma dica do bairro sobre bakery, coffee shop, restaurant ou park."}],
+    "clarify_confirm": [{"id": "a", "en": "Say \"Have a great day!\" or \"See you around!\" to wrap up naturally.", "pt": "Diga \"Have a great day!\" ou \"See you around!\" para encerrar."}],
+    "clarify_general": [{"id": "a", "en": "Sorry, Milo barked right over you — could you repeat that?", "pt": "Desculpa, o Milo latiu na hora — pode repetir?"}]
+  },
+  "labels": {
+    "opener": {
+      "dog": {"en": "Milo is adorable", "pt": "o Milo é adorável"},
+      "weather": {"en": "lovely weather", "pt": "tempo ótimo"},
+      "both": {"en": "cute dog and great weather", "pt": "cachorro fofo e tempo ótimo"}
+    },
+    "tip_topic": {
+      "bakery": {"en": "bakery", "pt": "padaria"},
+      "coffee": {"en": "coffee", "pt": "cafeteria"},
+      "restaurant": {"en": "restaurants", "pt": "restaurantes"},
+      "park": {"en": "a nearby park", "pt": "parque próximo"}
+    }
+  },
+  "missions": [
+    {"id": "opener", "titlePt": "Elogiar o cachorro ou comentar o clima", "required": true, "when": {"has_fact": "opener"}},
+    {"id": "tip", "titlePt": "Pedir uma dica sobre o bairro", "required": true, "when": {"has_fact": "tip_topic"}},
+    {"id": "confirm", "titlePt": "Despedir-se com naturalidade", "required": true, "when": {"fact_equals": {"key": "confirmed", "value": true}}}
+  ],
+  "feedbackRuleIds": ["grammar.people_is", "grammar.agree_be", "grammar.information_uncountable"],
+  "targetVocabulary": ["adorable", "sunshine", "neighborhood", "bakery", "see you around", "have a good one"]
+}

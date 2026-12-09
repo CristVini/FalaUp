@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "id": "daily_store_return",
+  "version": 1,
+  "titlePt": "Troca de produto na loja",
+  "category": "daily",
+  "level": "A1_A2",
+  "persona": {"id": "maya", "name": "Maya", "rolePt": "Atendente de loja", "formality": "friendly"},
+  "initialNode": "ask_request",
+  "openingReply": "opening",
+  "fallbackReply": "clarify_general",
+  "facts": {
+    "action_type": {"type": "enum", "values": ["exchange", "refund"]},
+    "reason": {"type": "enum", "values": ["too_small", "too_big", "defect", "color"]},
+    "new_size": {"type": "enum", "values": ["small", "medium", "large", "xl"]},
+    "has_receipt": {"type": "boolean"},
+    "confirmed": {"type": "boolean"}
+  },
+  "entities": {
+    "action_type": {
+      "exchange": ["exchange", "swap", "change this jacket", "change it", "different size", "size up"],
+      "refund": ["return", "refund", "money back", "give it back"]
+    },
+    "reason": {
+      "too_small": ["too small", "a bit small", "tight", "too tight", "does not fit", "do not fit", "snug"],
+      "too_big": ["too big", "too loose", "oversized"],
+      "defect": ["defect", "broken", "zipper", "damaged", "torn", "stain"],
+      "color": ["wrong color", "different color", "color"]
+    },
+    "new_size": {
+      "small": ["size small", "in small"],
+      "medium": ["medium", "size medium", "in a medium"],
+      "large": ["large", "size large", "in a large", "bigger size"],
+      "xl": ["extra large", "xl", "size xl"]
+    }
+  },
+  "intents": [
+    {"id": "greet", "category": "greeting", "patterns": ["hi", "hello", "hey", "good morning", "good afternoon"], "requires": []},
+    {"id": "request_with_reason", "category": "normal", "patterns": ["i would like to {action_type} this jacket it is {reason}", "i want to {action_type} this jacket it is {reason}", "can i {action_type} this it is {reason}", "{action_type} because it is {reason}", "{action_type} {reason}"], "requires": ["action_type", "reason"]},
+    {"id": "set_action", "category": "normal", "patterns": ["i would like to {action_type} this jacket", "i want to {action_type} this jacket", "i would like a {action_type}", "can i {action_type} this", "i need to {action_type} it", "{action_type}"], "requires": ["action_type"]},
+    {"id": "set_reason", "category": "normal", "patterns": ["it is {reason}", "it feels {reason}", "because it is {reason}", "it has a {reason}", "the jacket is {reason}", "{reason}"], "requires": ["reason"]},
+    {"id": "show_receipt_and_size", "category": "normal", "patterns": ["here is the receipt do you have {new_size}", "i have the receipt can i try {new_size}", "digital receipt {new_size}", "receipt and {new_size}", "here is my receipt {new_size}"], "requires": ["new_size"]},
+    {"id": "show_receipt", "category": "normal", "patterns": ["here is the receipt", "here is my receipt", "i have the receipt", "i brought the receipt", "digital receipt", "yes i have it", "receipt"], "requires": []},
+    {"id": "choose_size", "category": "normal", "patterns": ["do you have it in {new_size}", "could i try a {new_size}", "i need a {new_size}", "looking for a {new_size}", "{new_size} please", "{new_size}"], "requires": ["new_size"]},
+    {"id": "ask_policy", "category": "lateral_question", "patterns": ["what is your return policy", "return policy", "how many days", "where are the fitting rooms", "can i try it on"], "requires": []},
+    {"id": "ask_help", "category": "help", "patterns": ["could you repeat that", "i do not understand", "help"], "requires": []},
+    {"id": "cancel", "category": "cancel", "patterns": ["never mind", "cancel", "start over"], "requires": []},
+    {"id": "confirm", "category": "normal", "patterns": ["yes", "swap it straight away", "straight away", "sounds great", "thank you", "thanks", "perfect", "that works"], "requires": []}
+  ],
+  "nodes": [
+    {
+      "id": "ask_request",
+      "prompt": "ask_request",
+      "clarifyPrompt": "clarify_request",
+      "suggestions": [
+        {"en": "Hi! I'd like to exchange this jacket — it's too small.", "pt": "Oi! Gostaria de trocar esta jaqueta — ficou pequena demais."},
+        {"en": "I'd like to return this jacket, please.", "pt": "Gostaria de devolver esta jaqueta, por favor."}
+      ]
+    },
+    {
+      "id": "ask_reason",
+      "prompt": "ask_reason",
+      "clarifyPrompt": "clarify_reason",
+      "suggestions": [
+        {"en": "It doesn't fit — it's a bit too tight.", "pt": "Não serviu — ficou um pouco apertada."},
+        {"en": "The zipper is broken.", "pt": "O zíper está quebrado."}
+      ]
+    },
+    {
+      "id": "ask_receipt",
+      "prompt": "ask_receipt",
+      "clarifyPrompt": "clarify_receipt",
+      "suggestions": [
+        {"en": "Yes, here's the receipt. Do you have it in a large?", "pt": "Sim, aqui está a nota. Vocês têm no tamanho G?"},
+        {"en": "I have the digital receipt on my phone.", "pt": "Tenho a nota digital no meu celular."}
+      ]
+    },
+    {
+      "id": "ask_size",
+      "prompt": "ask_size",
+      "clarifyPrompt": "clarify_size",
+      "suggestions": [
+        {"en": "Do you have it in a large?", "pt": "Vocês têm no tamanho G?"},
+        {"en": "Could I try a medium?", "pt": "Posso experimentar uma M?"}
+      ]
+    },
+    {
+      "id": "confirm_swap",
+      "prompt": "confirm_swap",
+      "clarifyPrompt": "clarify_confirm",
+      "suggestions": [
+        {"en": "Swap it straight away, thank you!", "pt": "Pode trocar direto, obrigado!"},
+        {"en": "Yes, that works — thanks!", "pt": "Sim, perfeito — obrigado!"}
+      ]
+    },
+    {"id": "finished", "terminal": true, "prompt": "goodbye"}
+  ],
+  "transitions": [
+    {"id": "t_greet", "from": ["ask_request"], "intent": "greet", "priority": 60, "actions": [], "next": "stay", "reply": "greet_reply"},
+    {"id": "t_cancel", "from": ["ask_request", "ask_reason", "ask_receipt", "ask_size", "confirm_swap"], "intent": "cancel", "priority": 200, "actions": [{"op": "clear_fact", "key": "action_type"}, {"op": "clear_fact", "key": "reason"}, {"op": "clear_fact", "key": "has_receipt"}, {"op": "clear_fact", "key": "new_size"}, {"op": "clear_fact", "key": "confirmed"}], "next": "ask_request", "reply": "cancel_reply"},
+    {"id": "t_req_reason", "from": ["ask_request", "ask_reason", "ask_receipt", "ask_size", "confirm_swap"], "intent": "request_with_reason", "priority": 140, "actions": [{"op": "set_fact", "key": "action_type", "entity": "action_type"}, {"op": "set_fact", "key": "reason", "entity": "reason"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_action", "from": ["ask_request", "ask_reason", "ask_receipt", "ask_size", "confirm_swap"], "intent": "set_action", "priority": 120, "actions": [{"op": "set_fact", "key": "action_type", "entity": "action_type"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_reason", "from": ["ask_request", "ask_reason", "ask_receipt", "ask_size", "confirm_swap"], "intent": "set_reason", "priority": 115, "actions": [{"op": "set_fact", "key": "reason", "entity": "reason"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_receipt_size", "from": ["ask_receipt", "ask_size", "confirm_swap"], "intent": "show_receipt_and_size", "priority": 135, "when": {"has_fact": "action_type"}, "actions": [{"op": "set_fact", "key": "has_receipt", "value": true}, {"op": "set_fact", "key": "new_size", "entity": "new_size"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_receipt", "from": ["ask_receipt", "ask_size"], "intent": "show_receipt", "priority": 115, "when": {"has_fact": "action_type"}, "actions": [{"op": "set_fact", "key": "has_receipt", "value": true}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_size", "from": ["ask_receipt", "ask_size", "confirm_swap"], "intent": "choose_size", "priority": 115, "when": {"has_fact": "action_type"}, "actions": [{"op": "set_fact", "key": "new_size", "entity": "new_size"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_policy", "from": ["ask_request", "ask_reason", "ask_receipt", "ask_size", "confirm_swap"], "intent": "ask_policy", "priority": 110, "actions": [], "next": "stay", "reply": "policy_info", "alsoPromptCurrentNode": true},
+    {"id": "t_help", "from": ["ask_request", "ask_reason", "ask_receipt", "ask_size", "confirm_swap"], "intent": "ask_help", "priority": 105, "actions": [], "next": "stay", "reply": "help_repeat", "alsoPromptCurrentNode": true},
+    {"id": "t_confirm", "from": ["confirm_swap"], "intent": "confirm", "priority": 120, "when": {"all": [{"has_fact": "action_type"}, {"has_fact": "reason"}, {"has_fact": "has_receipt"}, {"has_fact": "new_size"}]}, "actions": [{"op": "set_fact", "key": "confirmed", "value": true}], "next": "finished"}
+  ],
+  "nextMissing": [
+    {"fact": "action_type", "node": "ask_request"},
+    {"fact": "reason", "node": "ask_reason"},
+    {"fact": "has_receipt", "node": "ask_receipt"},
+    {"fact": "new_size", "node": "ask_size"}
+  ],
+  "whenAllPresent": "confirm_swap",
+  "responses": {
+    "opening": [{"id": "a", "en": "Hi there! Welcome back. How can I help you today?", "pt": "Olá! Bem-vindo de volta. Como posso ajudar você hoje?"}],
+    "ask_request": [{"id": "a", "en": "Would you like to exchange this jacket or get a refund?", "pt": "Você gostaria de trocar esta jaqueta ou pedir reembolso?"}],
+    "greet_reply": [{"id": "a", "en": "Hello! How can I help you with your purchase today?", "pt": "Olá! Como posso ajudar com sua compra hoje?"}],
+    "ask_reason": [{"id": "a", "en": "No problem on the {action_type}! Could you tell me why it didn't work out?", "pt": "Sem problema para {action_type}! Pode me dizer o motivo?"}],
+    "ask_receipt": [{"id": "a", "en": "Got it — {reason}. Do you happen to have the receipt with you?", "pt": "Entendi — {reason}. Por acaso você trouxe a nota fiscal?"}],
+    "ask_size": [{"id": "a", "en": "Thanks for the receipt! Which size would you like to check in stock?", "pt": "Obrigado pela nota! Qual tamanho você gostaria de checar no estoque?"}],
+    "confirm_swap": [{"id": "a", "en": "Lucky you, we have one {new_size} left in the back for your {action_type}! Shall I process it now?", "pt": "Que sorte, temos uma última {new_size} no estoque para {action_type}! Posso finalizar agora?"}],
+    "policy_info": [{"id": "a", "en": "We offer free exchanges and refunds within 30 days with a receipt, and fitting rooms are right around the corner.", "pt": "Oferecemos trocas e reembolsos grátis em até 30 dias com nota fiscal, e os provadores ficam logo na esquina do corredor."}],
+    "cancel_reply": [{"id": "a", "en": "No worries! Let's start fresh — would you like an exchange or a refund?", "pt": "Sem problema! Vamos recomeçar — você quer troca ou reembolso?"}],
+    "help_repeat": [{"id": "a", "en": "Of course, let me repeat!", "pt": "Claro, vou repetir!"}],
+    "goodbye": [{"id": "a", "en": "All updated on your receipt ({action_type}, size {new_size}). Have a lovely day!", "pt": "Tudo atualizado na sua nota ({action_type}, tamanho {new_size}). Tenha um ótimo dia!"}],
+    "clarify_request": [{"id": "a", "en": "Please say if you'd like to exchange or return the jacket.", "pt": "Diga se você quer exchange (trocar) ou return (devolver) a jaqueta."}],
+    "clarify_reason": [{"id": "a", "en": "Is the jacket too small, too big, the wrong color, or damaged?", "pt": "A jaqueta ficou too small, too big, wrong color ou damaged?"}],
+    "clarify_receipt": [{"id": "a", "en": "Let me know if you have the paper or digital receipt (e.g. \"Here is the receipt\").", "pt": "Me diga se você trouxe a nota fiscal (ex.: \"Here is the receipt\")."}],
+    "clarify_size": [{"id": "a", "en": "Which size would you like: small, medium, large, or extra large?", "pt": "Qual tamanho prefere: small, medium, large ou extra large?"}],
+    "clarify_confirm": [{"id": "a", "en": "Say \"yes\" or \"swap it straight away\" to confirm your request.", "pt": "Diga \"yes\" ou \"swap it straight away\" para confirmar."}],
+    "clarify_general": [{"id": "a", "en": "Sorry, I missed that. Could you repeat how I can help with your jacket?", "pt": "Desculpe, não entendi bem. Pode repetir como posso ajudar com sua jaqueta?"}]
+  },
+  "labels": {
+    "action_type": {
+      "exchange": {"en": "exchange", "pt": "troca"},
+      "refund": {"en": "refund", "pt": "reembolso"}
+    },
+    "reason": {
+      "too_small": {"en": "too small", "pt": "muito pequena"},
+      "too_big": {"en": "too big", "pt": "muito grande"},
+      "defect": {"en": "a defect", "pt": "um defeito"},
+      "color": {"en": "wrong color", "pt": "cor diferente"}
+    },
+    "new_size": {
+      "small": {"en": "small", "pt": "P (small)"},
+      "medium": {"en": "medium", "pt": "M (medium)"},
+      "large": {"en": "large", "pt": "G (large)"},
+      "xl": {"en": "extra large", "pt": "GG (XL)"}
+    }
+  },
+  "missions": [
+    {"id": "action", "titlePt": "Dizer que quer trocar ou devolver o item", "required": true, "when": {"has_fact": "action_type"}},
+    {"id": "reason", "titlePt": "Explicar o motivo (tamanho/defeito)", "required": true, "when": {"has_fact": "reason"}},
+    {"id": "receipt", "titlePt": "Apresentar a nota fiscal", "required": true, "when": {"has_fact": "has_receipt"}},
+    {"id": "size", "titlePt": "Pedir ou confirmar o tamanho", "required": true, "when": {"has_fact": "new_size"}},
+    {"id": "confirm", "titlePt": "Confirmar a troca ou devolução", "required": true, "when": {"fact_equals": {"key": "confirmed", "value": true}}}
+  ],
+  "feedbackRuleIds": ["style.polite_order", "grammar.return_back", "grammar.need_to_verb", "grammar.agree_be"],
+  "targetVocabulary": ["exchange", "refund", "receipt", "tight", "medium", "large"]
+}

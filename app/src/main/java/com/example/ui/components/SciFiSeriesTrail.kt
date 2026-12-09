@@ -152,21 +152,22 @@ fun SciFiSpotlightHero(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Top streaming eyebrow tag
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(7.dp)
+                            .size(8.dp)
                             .clip(CircleShape)
                             .background(SciFiCoral.copy(alpha = dotAlpha))
                     )
@@ -174,25 +175,26 @@ fun SciFiSpotlightHero(
                         text = "SÉRIE ORIGINAL • 4 TEMPORADAS",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = JetBrainsMonoFontFamily,
-                            fontSize = 10.sp,
                             letterSpacing = 0.9.sp
                         ),
-                        color = SciFiTealDark
+                        color = SciFiTealDark,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(4.dp))
                         .background(Color.White.copy(alpha = 0.12f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = "NV.${levelInfo.level}",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = JetBrainsMonoFontFamily,
-                            fontSize = 10.sp
+                            fontFamily = JetBrainsMonoFontFamily
                         ),
-                        color = Color.White
+                        color = Color.White,
+                        maxLines = 1
                     )
                 }
             }
@@ -200,7 +202,7 @@ fun SciFiSpotlightHero(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Column(
                     modifier = Modifier.weight(1f),
@@ -220,7 +222,7 @@ fun SciFiSpotlightHero(
                         style = MaterialTheme.typography.labelMedium,
                         color = Color(0xFFB4C6E7)
                     )
-                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         text = "A seguir ($nextEpisodeCode): ${nextScenario.titlePt}",
                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
@@ -240,18 +242,18 @@ fun SciFiSpotlightHero(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Surface(
                     onClick = onContinueNext,
                     shape = RoundedCornerShape(8.dp),
                     color = SciFiCoral,
-                    modifier = Modifier.height(40.dp)
+                    modifier = Modifier.height(48.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.PlayArrow,
@@ -262,34 +264,37 @@ fun SciFiSpotlightHero(
                         Text(
                             text = "Continuar $nextEpisodeCode",
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White
+                            color = Color.White,
+                            maxLines = 1
                         )
                     }
                 }
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
                             text = "SYNC",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = JetBrainsMonoFontFamily,
-                                fontSize = 9.5.sp
+                                fontFamily = JetBrainsMonoFontFamily
                             ),
-                            color = Color(0xFF93A8CE)
+                            color = Color(0xFF93A8CE),
+                            maxLines = 1,
+                            modifier = Modifier.weight(1f)
                         )
                         Text(
                             text = "${profile.xpTotal}/${levelInfo.nextLevelXp}",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = JetBrainsMonoFontFamily,
-                                fontSize = 9.5.sp
+                                fontFamily = JetBrainsMonoFontFamily
                             ),
-                            color = SciFiTealDark
+                            color = SciFiTealDark,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     Box(
@@ -331,31 +336,32 @@ fun SciFiMissionBriefBar(
         modifier = modifier
             .fillMaxWidth()
             .testTag("daily_goal_card"),
-        contentPadding = PaddingValues(14.dp)
+        contentPadding = PaddingValues(16.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            DailyGoalRing(completed = todayCount, goal = dailyGoal, size = 54.dp)
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            DailyGoalRing(completed = todayCount, goal = dailyGoal, size = 56.dp)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "META DE MARATONA",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = JetBrainsMonoFontFamily,
-                            fontSize = 10.sp
+                            fontFamily = JetBrainsMonoFontFamily
                         ),
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     if (remaining == 0) {
-                        Spacer(Modifier.width(5.dp))
+                        Spacer(Modifier.width(4.dp))
                         Icon(
                             imageVector = Icons.Rounded.CheckCircle,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
@@ -371,26 +377,27 @@ fun SciFiMissionBriefBar(
             }
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(16.dp))
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(if (ext.isDark) SciFiCinemaAlt else Color(0xFF0E1B31))
-                .border(1.dp, SciFiCoral.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
-                .padding(horizontal = 12.dp, vertical = 9.dp),
+                .border(1.dp, SciFiCoral.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "● ESPECIAL DO DIA  +${GamificationRules.DAILY_CHALLENGE_BONUS_XP} XP",
+                    text = "● ESPECIAL • +${GamificationRules.DAILY_CHALLENGE_BONUS_XP} XP",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = JetBrainsMonoFontFamily,
-                        fontSize = 9.5.sp
+                        fontFamily = JetBrainsMonoFontFamily
                     ),
-                    color = SciFiCoral
+                    color = SciFiCoral,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = dailyChallenge.titlePt,
@@ -402,14 +409,14 @@ fun SciFiMissionBriefBar(
             }
             Surface(
                 onClick = onStartDaily,
-                shape = RoundedCornerShape(7.dp),
+                shape = RoundedCornerShape(8.dp),
                 color = SciFiCoral,
                 modifier = Modifier
-                    .height(34.dp)
+                    .height(48.dp)
                     .testTag("daily_challenge_start_button")
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 11.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
@@ -418,7 +425,7 @@ fun SciFiMissionBriefBar(
                         tint = Color.White,
                         modifier = Modifier.size(16.dp)
                     )
-                    Spacer(Modifier.width(2.dp))
+                    Spacer(Modifier.width(4.dp))
                     Text(
                         text = "Play",
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
@@ -485,7 +492,7 @@ private fun SeasonPillChip(
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
             ),
             color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
     }
 }
@@ -511,24 +518,26 @@ fun SciFiSeasonHeader(
         modifier = modifier
             .fillMaxWidth()
             .padding(top = 8.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClickCatalog)
-            .padding(vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "TEMPORADA 0$seasonNumber  •  ${categoryLabel.uppercase()}",
+                    text = "TEMPORADA 0$seasonNumber • ${categoryLabel.uppercase()}",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = JetBrainsMonoFontFamily,
                         letterSpacing = 0.8.sp
                     ),
-                    color = accent
+                    color = accent,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = title,
@@ -536,7 +545,9 @@ fun SciFiSeasonHeader(
                         fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             Row(
@@ -545,17 +556,17 @@ fun SciFiSeasonHeader(
             ) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(RoundedCornerShape(8.dp))
                         .background(accent.copy(alpha = 0.14f))
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = "$doneCount/$totalCount EP.",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = JetBrainsMonoFontFamily,
-                            fontSize = 10.sp
+                            fontFamily = JetBrainsMonoFontFamily
                         ),
-                        color = accent
+                        color = accent,
+                        maxLines = 1
                     )
                 }
                 Icon(
@@ -609,7 +620,7 @@ fun SciFiEpisodeTimeline(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         scenarios.forEachIndexed { idx, scenario ->
             val epNum = idx + 1
@@ -623,7 +634,7 @@ fun SciFiEpisodeTimeline(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 // Left vertical timeline transmission rail
                 Column(
@@ -688,15 +699,15 @@ fun SciFiEpisodeTimeline(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            .padding(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         // Widescreen episode poster thumbnail
                         Box(
                             modifier = Modifier
-                                .width(106.dp)
-                                .height(74.dp)
+                                .width(96.dp)
+                                .height(72.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(SciFiCinemaBg)
                         ) {
@@ -722,18 +733,18 @@ fun SciFiEpisodeTimeline(
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.TopStart)
-                                    .padding(5.dp)
+                                    .padding(4.dp)
                                     .clip(RoundedCornerShape(4.dp))
                                     .background(Color.Black.copy(alpha = 0.68f))
-                                    .padding(horizontal = 5.dp, vertical = 1.dp)
+                                    .padding(horizontal = 4.dp, vertical = 4.dp)
                             ) {
                                 Text(
                                     text = "E0$epNum",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = JetBrainsMonoFontFamily,
-                                        fontSize = 9.5.sp
+                                        fontFamily = JetBrainsMonoFontFamily
                                     ),
-                                    color = Color.White
+                                    color = Color.White,
+                                    maxLines = 1
                                 )
                             }
                             // Centered play / watched button overlay
@@ -786,49 +797,51 @@ fun SciFiEpisodeTimeline(
                         // Right side metadata & synopsis
                         Column(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     text = "$epCode • ${scenario.estimatedMinutes}m",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = JetBrainsMonoFontFamily,
-                                        fontSize = 9.5.sp
+                                        fontFamily = JetBrainsMonoFontFamily
                                     ),
                                     color = when {
                                         isNext -> SciFiCoral
                                         isCompleted -> accent
                                         else -> MaterialTheme.colorScheme.onSurfaceVariant
-                                    }
+                                    },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
                                 )
                                 when {
                                     isNext -> Text(
                                         text = "PRÓXIMO",
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = JetBrainsMonoFontFamily,
-                                            fontSize = 9.sp
+                                            fontFamily = JetBrainsMonoFontFamily
                                         ),
-                                        color = SciFiCoral
+                                        color = SciFiCoral,
+                                        maxLines = 1
                                     )
                                     isDaily && !isCompleted -> Text(
-                                        text = "BÔNUS +25",
+                                        text = "BÔNUS",
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = JetBrainsMonoFontFamily,
-                                            fontSize = 9.sp
+                                            fontFamily = JetBrainsMonoFontFamily
                                         ),
-                                        color = SciFiCoral
+                                        color = SciFiCoral,
+                                        maxLines = 1
                                     )
                                     isCompleted && score != null -> Text(
-                                        text = "$score% SYNC",
+                                        text = "$score%",
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = JetBrainsMonoFontFamily,
-                                            fontSize = 9.sp
+                                            fontFamily = JetBrainsMonoFontFamily
                                         ),
-                                        color = accent
+                                        color = accent,
+                                        maxLines = 1
                                     )
                                 }
                             }
@@ -853,17 +866,17 @@ fun SciFiEpisodeTimeline(
                             )
 
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 LevelBadgePill(level = scenario.level)
                                 Text(
                                     text = "+${scenario.baseXp} XP",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = JetBrainsMonoFontFamily,
-                                        fontSize = 9.5.sp
+                                        fontFamily = JetBrainsMonoFontFamily
                                     ),
-                                    color = accent
+                                    color = accent,
+                                    maxLines = 1
                                 )
                             }
                         }

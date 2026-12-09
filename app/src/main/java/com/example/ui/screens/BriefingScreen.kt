@@ -37,6 +37,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -59,6 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.GamificationRules
+import com.example.data.dialogue.ActiveDraftInfo
 import com.example.model.Scenario
 import com.example.model.VoiceAccent
 import com.example.ui.components.LevelBadgePill
@@ -75,8 +77,10 @@ fun BriefingScreen(
     defaultAccent: VoiceAccent,
     defaultSpeechRate: Float,
     speakingId: String?,
+    activeDraft: ActiveDraftInfo? = null,
     onSpeak: (id: String, text: String, accent: VoiceAccent, rate: Float) -> Unit,
     onBack: () -> Unit,
+    onResumeConversation: ((sessionId: String) -> Unit)? = null,
     onStartConversation: (accent: VoiceAccent, speechRate: Float) -> Unit
 ) {
     BackHandler(onBack = onBack)
@@ -99,18 +103,46 @@ fun BriefingScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 18.dp, vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    TactileButton(
-                        text = stringResource(R.string.briefing_start_cta),
-                        leadingIcon = Icons.Rounded.PlayArrow,
-                        onClick = { onStartConversation(selectedAccent, selectedRate) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .widthIn(max = 600.dp)
-                            .testTag("briefing_start_button")
-                    )
+                    if (activeDraft != null && onResumeConversation != null) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .widthIn(max = 600.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedButton(
+                                onClick = { onStartConversation(selectedAccent, selectedRate) },
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier
+                                    .height(56.dp)
+                                    .testTag("briefing_start_button")
+                            ) {
+                                Text(stringResource(R.string.briefing_restart_cta))
+                            }
+                            TactileButton(
+                                text = stringResource(R.string.briefing_resume_cta, activeDraft.userTurnsCount),
+                                leadingIcon = Icons.Rounded.PlayArrow,
+                                onClick = { onResumeConversation(activeDraft.sessionId) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("briefing_resume_button")
+                            )
+                        }
+                    } else {
+                        TactileButton(
+                            text = stringResource(R.string.briefing_start_cta),
+                            leadingIcon = Icons.Rounded.PlayArrow,
+                            onClick = { onStartConversation(selectedAccent, selectedRate) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .widthIn(max = 600.dp)
+                                .testTag("briefing_start_button")
+                        )
+                    }
                 }
             }
         }
@@ -126,8 +158,8 @@ fun BriefingScreen(
                     .fillMaxSize()
                     .widthIn(max = 680.dp)
                     .testTag("briefing_screen"),
-                contentPadding = PaddingValues(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                contentPadding = PaddingValues(bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
                 // Full-bleed illustrated header
                 item {
@@ -159,7 +191,7 @@ fun BriefingScreen(
                             onClick = onBack,
                             modifier = Modifier
                                 .statusBarsPadding()
-                                .padding(12.dp)
+                                .padding(16.dp)
                                 .size(48.dp)
                                 .clip(CircleShape)
                                 .background(Color.Black.copy(alpha = 0.42f))
@@ -175,8 +207,8 @@ fun BriefingScreen(
                         Column(
                             modifier = Modifier
                                 .align(Alignment.BottomStart)
-                                .padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                .padding(horizontal = 16.dp, vertical = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -186,7 +218,7 @@ fun BriefingScreen(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(50))
                                         .background(accentColor)
-                                        .padding(horizontal = 10.dp, vertical = 3.dp)
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
                                 ) {
                                     Text(
                                         text = scenario.category.labelPt,
@@ -200,7 +232,7 @@ fun BriefingScreen(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(50))
                                             .background(MaterialTheme.colorScheme.secondary)
-                                            .padding(horizontal = 9.dp, vertical = 3.dp)
+                                            .padding(horizontal = 8.dp, vertical = 4.dp)
                                     ) {
                                         Text(
                                             text = "DESAFIO +${GamificationRules.DAILY_CHALLENGE_BONUS_XP} XP",
@@ -213,7 +245,8 @@ fun BriefingScreen(
                             Text(
                                 text = scenario.titlePt,
                                 style = MaterialTheme.typography.headlineLarge,
-                                color = Color.White
+                                color = Color.White,
+                                modifier = Modifier.padding(top = 8.dp)
                             )
                         }
                     }
@@ -224,11 +257,11 @@ fun BriefingScreen(
                     TactileCard(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 18.dp)
+                            .padding(horizontal = 16.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             PersonaAvatar(
                                 initials = scenario.personaInitials,
@@ -267,7 +300,7 @@ fun BriefingScreen(
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(13.dp)
                                     )
-                                    Spacer(Modifier.width(3.dp))
+                                    Spacer(Modifier.width(4.dp))
                                     Text(
                                         text = "~${scenario.estimatedMinutes} min",
                                         style = MaterialTheme.typography.labelSmall,
@@ -276,7 +309,7 @@ fun BriefingScreen(
                                 }
                             }
                         }
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(16.dp))
                         Text(
                             text = scenario.contextPt,
                             style = MaterialTheme.typography.bodyMedium,
@@ -290,7 +323,7 @@ fun BriefingScreen(
                     TactileCard(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 18.dp),
+                            .padding(horizontal = 16.dp),
                         borderColor = accentColor.copy(alpha = 0.4f)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -306,16 +339,16 @@ fun BriefingScreen(
                                 style = MaterialTheme.typography.titleMedium
                             )
                         }
-                        Spacer(Modifier.height(12.dp))
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Spacer(Modifier.height(16.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             scenario.missionsPt.forEachIndexed { idx, mission ->
                                 Row(
-                                    verticalAlignment = Alignment.Top,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .size(26.dp)
+                                            .size(24.dp)
                                             .clip(CircleShape)
                                             .background(softColor),
                                         contentAlignment = Alignment.Center
@@ -328,8 +361,7 @@ fun BriefingScreen(
                                     }
                                     Text(
                                         text = mission,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        modifier = Modifier.padding(top = 2.dp)
+                                        style = MaterialTheme.typography.bodyMedium
                                     )
                                 }
                             }
@@ -342,33 +374,35 @@ fun BriefingScreen(
                     TactileCard(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 18.dp)
+                            .padding(horizontal = 16.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.briefing_warmup_title),
                             style = MaterialTheme.typography.titleMedium
                         )
-                        Spacer(Modifier.height(10.dp))
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Spacer(Modifier.height(16.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             scenario.warmupPhrases.forEachIndexed { idx, phrase ->
                                 val normalId = "warmup_${scenario.id}_$idx"
                                 val slowId = "warmup_slow_${scenario.id}_$idx"
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(14.dp))
+                                        .clip(RoundedCornerShape(16.dp))
                                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f))
-                                        .padding(12.dp),
+                                        .padding(16.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
                                         Text(
                                             text = phrase.english,
                                             style = MaterialTheme.typography.titleSmall,
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
-                                        Spacer(Modifier.height(2.dp))
                                         Text(
                                             text = phrase.portuguese,
                                             style = MaterialTheme.typography.bodySmall,
@@ -377,7 +411,7 @@ fun BriefingScreen(
                                     }
                                     IconButton(
                                         onClick = { onSpeak(normalId, phrase.english, selectedAccent, 1.0f) },
-                                        modifier = Modifier.size(40.dp)
+                                        modifier = Modifier.size(48.dp)
                                     ) {
                                         Icon(
                                             imageVector = if (speakingId == normalId) Icons.Rounded.Stop else Icons.AutoMirrored.Rounded.VolumeUp,
@@ -387,7 +421,7 @@ fun BriefingScreen(
                                     }
                                     IconButton(
                                         onClick = { onSpeak(slowId, phrase.english, selectedAccent, 0.72f) },
-                                        modifier = Modifier.size(40.dp)
+                                        modifier = Modifier.size(48.dp)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.SlowMotionVideo,
@@ -406,13 +440,13 @@ fun BriefingScreen(
                     TactileCard(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 18.dp)
+                            .padding(horizontal = 16.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.briefing_voice_title),
                             style = MaterialTheme.typography.titleMedium
                         )
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(16.dp))
                         Text(
                             text = stringResource(R.string.briefing_accent_label),
                             style = MaterialTheme.typography.labelMedium,

@@ -1,0 +1,210 @@
+{
+  "schemaVersion": 1,
+  "id": "travel_restaurant_order",
+  "version": 1,
+  "titlePt": "Pedindo no restaurante",
+  "category": "travel",
+  "level": "A1_A2",
+  "persona": {"id": "marco", "name": "Marco", "rolePt": "Garçom do bistrô", "formality": "friendly"},
+  "initialNode": "ask_rec",
+  "openingReply": "opening",
+  "fallbackReply": "clarify_general",
+  "contextValues": {"billTotal": {"amountMinor": 3450, "currency": "USD"}},
+  "facts": {
+    "askedRec": {"type": "boolean"},
+    "dish": {"type": "enum", "values": ["salmon", "pasta", "steak", "salad"]},
+    "drink": {"type": "enum", "values": ["sparkling_water", "water", "iced_tea", "juice", "wine"]},
+    "billRequested": {"type": "boolean"}
+  },
+  "entities": {
+    "dish": {
+      "salmon": ["grilled salmon", "salmon"],
+      "pasta": ["mushroom pasta", "pasta"],
+      "steak": ["steak", "grilled steak"],
+      "salad": ["caesar salad", "salad", "green salad"]
+    },
+    "drink": {
+      "sparkling_water": ["sparkling water"],
+      "water": ["still water", "water"],
+      "iced_tea": ["iced tea", "tea"],
+      "juice": ["orange juice", "juice"],
+      "wine": ["red wine", "white wine", "wine"]
+    }
+  },
+  "intents": [
+    {"id": "greet", "category": "greeting", "patterns": ["hi", "hello", "hey", "good evening"], "requires": []},
+    {
+      "id": "ask_recommendation",
+      "category": "normal",
+      "patterns": [
+        "what do you recommend",
+        "what dish do you recommend",
+        "what do you recommend tonight",
+        "what is the house special",
+        "what is the special",
+        "what is popular",
+        "any recommendations",
+        "recommend something",
+        "what is good here"
+      ],
+      "requires": []
+    },
+    {
+      "id": "order_food",
+      "category": "normal",
+      "patterns": [
+        "i will have the {dish}",
+        "i will have {dish}",
+        "i would like the {dish}",
+        "i would like {dish}",
+        "i want the {dish}",
+        "i want {dish}",
+        "can i get the {dish}",
+        "the {dish} please",
+        "{dish} please",
+        "{dish} and {drink}",
+        "the {dish} and {drink}",
+        "the {dish} and a {drink}",
+        "the {dish} and an {drink}",
+        "i will have the {dish} and {drink}",
+        "i will have the {dish} and an {drink}",
+        "i will have the {dish} and a {drink}",
+        "actually make it the {dish}",
+        "{dish}"
+      ],
+      "requires": ["dish"]
+    },
+    {
+      "id": "order_drink",
+      "category": "normal",
+      "patterns": [
+        "{drink}",
+        "{drink} please",
+        "a {drink}",
+        "an {drink}",
+        "i will have {drink}",
+        "i would like {drink}",
+        "could i start with {drink}",
+        "can i get {drink}"
+      ],
+      "requires": ["drink"]
+    },
+    {
+      "id": "ask_bill",
+      "category": "normal",
+      "patterns": [
+        "could we get the check",
+        "could i get the check",
+        "can i get the check",
+        "the check please",
+        "check please",
+        "the bill please",
+        "bill please",
+        "can i pay by card",
+        "could i pay by card",
+        "i would like to pay",
+        "ready for the check",
+        "no dessert thanks the check"
+      ],
+      "requires": []
+    },
+    {"id": "ask_allergies", "category": "lateral_question", "patterns": ["is it vegetarian", "is it spicy", "without garlic", "does it have nuts"], "requires": []},
+    {"id": "cancel_order", "category": "cancel", "patterns": ["cancel my order", "start over"], "requires": []},
+    {"id": "ask_help", "category": "help", "patterns": ["could you repeat that", "i do not understand", "help"], "requires": []}
+  ],
+  "nodes": [
+    {
+      "id": "ask_rec",
+      "prompt": "ask_rec_prompt",
+      "clarifyPrompt": "clarify_rec",
+      "suggestions": [
+        {"en": "Hi! What dish do you recommend tonight?", "pt": "Oi! Qual prato você recomenda hoje?"},
+        {"en": "What is the house special?", "pt": "Qual é o especial da casa?"}
+      ]
+    },
+    {
+      "id": "ask_dish",
+      "prompt": "ask_dish",
+      "clarifyPrompt": "clarify_dish",
+      "suggestions": [
+        {"en": "I'll have the grilled salmon and an iced tea, please.", "pt": "Vou querer o salmão grelhado e um chá gelado, por favor."},
+        {"en": "I'd like the mushroom pasta and sparkling water.", "pt": "Gostaria da massa de cogumelos e água com gás."}
+      ]
+    },
+    {
+      "id": "ask_drink",
+      "prompt": "ask_drink",
+      "clarifyPrompt": "clarify_drink",
+      "suggestions": [
+        {"en": "Sparkling water, please.", "pt": "Água com gás, por favor."},
+        {"en": "An iced tea, please.", "pt": "Um chá gelado, por favor."}
+      ]
+    },
+    {
+      "id": "ask_bill",
+      "prompt": "ask_bill",
+      "clarifyPrompt": "clarify_bill",
+      "suggestions": [
+        {"en": "Could I get the check, please?", "pt": "Poderia trazer a conta, por favor?"},
+        {"en": "Can I pay by card?", "pt": "Posso pagar com cartão?"}
+      ]
+    },
+    {"id": "finished", "terminal": true, "prompt": "goodbye"}
+  ],
+  "transitions": [
+    {"id": "t_greet", "from": ["ask_rec"], "intent": "greet", "priority": 60, "actions": [], "next": "stay", "reply": "greet_reply"},
+    {"id": "t_cancel", "from": ["ask_rec", "ask_dish", "ask_drink", "ask_bill"], "intent": "cancel_order", "priority": 200, "actions": [{"op": "clear_fact", "key": "askedRec"}, {"op": "clear_fact", "key": "dish"}, {"op": "clear_fact", "key": "drink"}, {"op": "clear_fact", "key": "billRequested"}], "next": "ask_rec", "reply": "cancelled"},
+    {"id": "t_rec", "from": ["ask_rec", "ask_dish", "ask_drink"], "intent": "ask_recommendation", "priority": 120, "actions": [{"op": "set_fact", "key": "askedRec", "value": true}, {"op": "set_fact", "key": "drink", "entity": "drink", "optional": true}], "next": "next_missing"},
+    {"id": "t_dish", "from": ["ask_rec", "ask_dish", "ask_drink", "ask_bill"], "intent": "order_food", "priority": 115, "actions": [{"op": "set_fact", "key": "dish", "entity": "dish"}, {"op": "set_fact", "key": "drink", "entity": "drink", "optional": true}, {"op": "clear_fact", "key": "billRequested"}], "next": "next_missing"},
+    {"id": "t_drink", "from": ["ask_rec", "ask_dish", "ask_drink", "ask_bill"], "intent": "order_drink", "priority": 110, "actions": [{"op": "set_fact", "key": "drink", "entity": "drink"}], "next": "next_missing"},
+    {"id": "t_allergy", "from": ["ask_rec", "ask_dish", "ask_drink", "ask_bill"], "intent": "ask_allergies", "priority": 100, "actions": [], "next": "stay", "reply": "allergy_info", "alsoPromptCurrentNode": true},
+    {"id": "t_help", "from": ["ask_rec", "ask_dish", "ask_drink", "ask_bill"], "intent": "ask_help", "priority": 105, "actions": [], "next": "stay", "reply": "help_repeat", "alsoPromptCurrentNode": true},
+    {"id": "t_bill", "from": ["ask_bill"], "intent": "ask_bill", "priority": 120, "when": {"all": [{"fact_equals": {"key": "askedRec", "value": true}}, {"has_fact": "dish"}, {"has_fact": "drink"}]}, "actions": [{"op": "set_fact", "key": "billRequested", "value": true}], "next": "finished"}
+  ],
+  "nextMissing": [
+    {"fact": "askedRec", "node": "ask_rec"},
+    {"fact": "dish", "node": "ask_dish"},
+    {"fact": "drink", "node": "ask_drink"}
+  ],
+  "whenAllPresent": "ask_bill",
+  "responses": {
+    "opening": [{"id": "a", "en": "Hey there! Welcome to Bistro Verde. Would you like a recommendation from tonight's menu?", "pt": "Olá! Bem-vindo ao Bistro Verde. Gostaria de uma recomendação do cardápio de hoje?"}],
+    "ask_rec_prompt": [{"id": "a", "en": "Feel free to ask what our house special or recommendation is!", "pt": "Fique à vontade para perguntar qual é o especial da casa ou nossa recomendação!"}],
+    "greet_reply": [{"id": "a", "en": "Hi! Would you like to know what I recommend tonight?", "pt": "Oi! Quer saber o que eu recomendo hoje à noite?"}],
+    "ask_dish": [{"id": "a", "en": "Our grilled salmon and homemade mushroom pasta are super popular! We also have steak and fresh salad. What would you like to order?", "pt": "Nosso salmão grelhado e a massa artesanal de cogumelos são super populares! Também temos bife e salada fresca. O que gostaria de pedir?"}],
+    "ask_drink": [{"id": "a", "en": "Great choice on the {dish}! What would you like to drink — sparkling water, still water, iced tea, juice, or wine?", "pt": "Ótima escolha no {dish}! O que gostaria de beber — água com gás, água sem gás, chá gelado, suco ou vinho?"}],
+    "ask_bill": [{"id": "a", "en": "One {dish} and {drink}, coming right up! — Fast forward: everything tasted great? Ready for the check?", "pt": "Um {dish} e {drink}, saindo já! — Avançando um pouco: estava tudo gostoso? Pronto para a conta?"}],
+    "allergy_info": [{"id": "a", "en": "The mushroom pasta and salad are vegetarian, nothing is spicy, and we can gladly make it without garlic!", "pt": "A massa de cogumelos e a salada são vegetarianas, nada é apimentado e podemos fazer sem alho!"}],
+    "cancelled": [{"id": "a", "en": "No problem, order cleared! Would you like to hear our recommendations again?", "pt": "Sem problema, pedido cancelado! Quer ouvir nossas recomendações de novo?"}],
+    "help_repeat": [{"id": "a", "en": "No rush at all! Let me repeat that.", "pt": "Sem pressa! Vou repetir."}],
+    "goodbye": [{"id": "a", "en": "Right away! Your total is {billTotal} — I'll bring the card reader over. Thanks for dining at Bistro Verde!", "pt": "Na hora! O total deu {billTotal} — já trago a maquininha. Obrigado por jantar no Bistro Verde!"}],
+    "clarify_rec": [{"id": "a", "en": "Try asking \"What do you recommend?\" or \"What is the house special?\" first!", "pt": "Tente perguntar \"What do you recommend?\" ou \"What is the house special?\" primeiro!"}],
+    "clarify_dish": [{"id": "a", "en": "Sorry, would you like the salmon, pasta, steak, or salad?", "pt": "Desculpe, gostaria de salmon, pasta, steak ou salad?"}],
+    "clarify_drink": [{"id": "a", "en": "Which drink would you like — sparkling water, water, iced tea, juice, or wine?", "pt": "Qual bebida gostaria — sparkling water, water, iced tea, juice ou wine?"}],
+    "clarify_bill": [{"id": "a", "en": "You can ask \"Could I get the check, please?\" or change your dish.", "pt": "Você pode pedir \"Could I get the check, please?\" ou trocar seu prato."}],
+    "clarify_general": [{"id": "a", "en": "Sorry, could you say that again?", "pt": "Desculpe, poderia repetir?"}]
+  },
+  "labels": {
+    "dish": {
+      "salmon": {"en": "grilled salmon", "pt": "salmão grelhado"},
+      "pasta": {"en": "mushroom pasta", "pt": "massa de cogumelos"},
+      "steak": {"en": "grilled steak", "pt": "bife grelhado"},
+      "salad": {"en": "fresh salad", "pt": "salada fresca"}
+    },
+    "drink": {
+      "sparkling_water": {"en": "sparkling water", "pt": "água com gás"},
+      "water": {"en": "still water", "pt": "água sem gás"},
+      "iced_tea": {"en": "iced tea", "pt": "chá gelado"},
+      "juice": {"en": "orange juice", "pt": "suco de laranja"},
+      "wine": {"en": "house wine", "pt": "vinho da casa"}
+    }
+  },
+  "missions": [
+    {"id": "rec", "titlePt": "Pedir uma recomendação ao garçom", "required": true, "when": {"fact_equals": {"key": "askedRec", "value": true}}},
+    {"id": "dish", "titlePt": "Pedir o prato principal", "required": true, "when": {"has_fact": "dish"}},
+    {"id": "drink", "titlePt": "Escolher uma bebida", "required": true, "when": {"has_fact": "drink"}},
+    {"id": "bill", "titlePt": "Pedir a conta no final", "required": true, "when": {"fact_equals": {"key": "billRequested", "value": true}}}
+  ],
+  "feedbackRuleIds": ["grammar.agree_be", "grammar.need_to_verb", "grammar.make_question", "style.polite_order"],
+  "targetVocabulary": ["recommend", "house special", "grilled salmon", "sparkling water", "check"]
+}

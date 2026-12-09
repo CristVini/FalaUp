@@ -271,7 +271,15 @@ class ProgressRepository(
             usefulPhrases = decodeUsefulPhrases(usefulPhrasesJson),
             completedMissionTitles = decodeStringList(completedMissionTitlesJson),
             isSampleAi = isSampleAi,
-            createdAtMs = createdAtMs
+            createdAtMs = createdAtMs,
+            sessionUuid = sessionUuid,
+            engineVersion = engineVersion,
+            scenarioVersion = scenarioVersion,
+            autonomyPercent = autonomyPercent.takeIf { it >= 0 },
+            comprehensionPercent = comprehensionPercent.takeIf { it >= 0 },
+            practicedVocabulary = decodeStringList(practicedVocabJson),
+            isIncomplete = isIncomplete,
+            isLegacySimulated = isLegacySimulated
         )
     }
 
@@ -297,6 +305,8 @@ class ProgressRepository(
                     put("userSaid", item.userSaid)
                     put("betterVersion", item.betterVersion)
                     put("explanationPt", item.explanationPt)
+                    put("kind", item.kind)
+                    put("ruleId", item.ruleId)
                 }
             )
         }
@@ -310,7 +320,9 @@ class ProgressRepository(
             SessionCorrection(
                 userSaid = obj.optString("userSaid"),
                 betterVersion = obj.optString("betterVersion"),
-                explanationPt = obj.optString("explanationPt")
+                explanationPt = obj.optString("explanationPt"),
+                kind = obj.optString("kind", "grammar"),
+                ruleId = obj.optString("ruleId", "")
             )
         }
     }.getOrDefault(emptyList())

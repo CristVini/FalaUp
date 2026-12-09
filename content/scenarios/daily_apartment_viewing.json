@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "id": "daily_apartment_viewing",
+  "version": 1,
+  "titlePt": "Alugando um apartamento",
+  "category": "daily",
+  "level": "C1",
+  "persona": {"id": "elena", "name": "Elena", "rolePt": "Corretora de imóveis", "formality": "polite"},
+  "initialNode": "ask_utilities",
+  "openingReply": "opening",
+  "fallbackReply": "clarify_general",
+  "facts": {
+    "asked_utilities": {"type": "enum", "values": ["all_utilities", "internet", "heating"]},
+    "asked_area": {"type": "enum", "values": ["transit", "quietness", "groceries"]},
+    "asked_lease": {"type": "enum", "values": ["duration_deposit", "move_in", "application"]},
+    "confirmed": {"type": "boolean"}
+  },
+  "entities": {
+    "asked_utilities": {
+      "all_utilities": ["utilities", "bills", "included in the rent", "bills are separate"],
+      "internet": ["wifi", "wi-fi", "internet", "electricity"],
+      "heating": ["water", "heating", "gas"]
+    },
+    "asked_area": {
+      "transit": ["subway", "metro", "bus", "station", "commute", "public transit"],
+      "quietness": ["quiet", "noise", "noisy", "safe", "neighborhood", "peaceful"],
+      "groceries": ["grocery", "supermarket", "walking distance", "stores"]
+    },
+    "asked_lease": {
+      "duration_deposit": ["lease", "deposit", "security deposit", "contract", "minimum lease"],
+      "move_in": ["move in", "move-in", "earliest date", "available"],
+      "application": ["apply", "application", "documents", "paperwork"]
+    }
+  },
+  "intents": [
+    {"id": "greet", "category": "greeting", "patterns": ["hi", "hello", "nice to meet you", "thanks for showing me"], "requires": []},
+    {"id": "check_utilities", "category": "normal", "patterns": ["are {asked_utilities} included", "which {asked_utilities} are separate", "what about {asked_utilities}", "is {asked_utilities} included", "{asked_utilities}"], "requires": ["asked_utilities"]},
+    {"id": "check_area", "category": "normal", "patterns": ["how is the {asked_area}", "how far is the {asked_area}", "is it {asked_area}", "what about {asked_area}", "any {asked_area} nearby", "{asked_area}"], "requires": ["asked_area"]},
+    {"id": "check_lease", "category": "normal", "patterns": ["what is the {asked_lease}", "how long is the {asked_lease}", "when can i {asked_lease}", "how do i {asked_lease}", "tell me about the {asked_lease}", "{asked_lease}"], "requires": ["asked_lease"]},
+    {"id": "ask_pets", "category": "lateral_question", "patterns": ["are pets allowed", "can i have a dog", "can i have a cat", "pet friendly"], "requires": []},
+    {"id": "ask_help", "category": "help", "patterns": ["could you repeat that", "i do not understand", "help"], "requires": []},
+    {"id": "reset", "category": "cancel", "patterns": ["start over", "reset"], "requires": []},
+    {"id": "confirm", "category": "normal", "patterns": ["yes", "please send the link", "sounds great", "i would like to apply", "thank you", "thanks", "perfect"], "requires": []}
+  ],
+  "nodes": [
+    {
+      "id": "ask_utilities",
+      "prompt": "ask_utilities",
+      "clarifyPrompt": "clarify_utilities",
+      "suggestions": [
+        {"en": "I love how bright it is! Are utilities included in the rent?", "pt": "Adorei como é iluminado! As contas estão incluídas no aluguel?"},
+        {"en": "Which bills are separate?", "pt": "Quais contas são pagas à parte?"}
+      ]
+    },
+    {
+      "id": "ask_area",
+      "prompt": "ask_area",
+      "clarifyPrompt": "clarify_area",
+      "suggestions": [
+        {"en": "How far is the nearest subway station?", "pt": "Qual a distância até o metrô mais próximo?"},
+        {"en": "Is the neighborhood quiet at night?", "pt": "A vizinhança é calma à noite?"}
+      ]
+    },
+    {
+      "id": "ask_lease",
+      "prompt": "ask_lease",
+      "clarifyPrompt": "clarify_lease",
+      "suggestions": [
+        {"en": "How long is the lease and how much is the security deposit?", "pt": "Qual a duração do contrato e o valor da caução?"},
+        {"en": "When is the earliest move-in date?", "pt": "Qual a data mais próxima para mudança?"}
+      ]
+    },
+    {
+      "id": "confirm_visit",
+      "prompt": "confirm_visit",
+      "clarifyPrompt": "clarify_confirm",
+      "suggestions": [
+        {"en": "Please send the link, thank you!", "pt": "Pode enviar o link, obrigado!"},
+        {"en": "Sounds great, I'd like to apply.", "pt": "Ótimo, gostaria de me candidatar."}
+      ]
+    },
+    {"id": "finished", "terminal": true, "prompt": "goodbye"}
+  ],
+  "transitions": [
+    {"id": "t_greet", "from": ["ask_utilities"], "intent": "greet", "priority": 60, "actions": [], "next": "stay", "reply": "greet_reply"},
+    {"id": "t_reset", "from": ["ask_utilities", "ask_area", "ask_lease", "confirm_visit"], "intent": "reset", "priority": 200, "actions": [{"op": "clear_fact", "key": "asked_utilities"}, {"op": "clear_fact", "key": "asked_area"}, {"op": "clear_fact", "key": "asked_lease"}, {"op": "clear_fact", "key": "confirmed"}], "next": "ask_utilities", "reply": "reset_reply"},
+    {"id": "t_util", "from": ["ask_utilities", "ask_area", "ask_lease", "confirm_visit"], "intent": "check_utilities", "priority": 120, "actions": [{"op": "set_fact", "key": "asked_utilities", "entity": "asked_utilities"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_area", "from": ["ask_utilities", "ask_area", "ask_lease", "confirm_visit"], "intent": "check_area", "priority": 120, "actions": [{"op": "set_fact", "key": "asked_area", "entity": "asked_area"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_lease", "from": ["ask_utilities", "ask_area", "ask_lease", "confirm_visit"], "intent": "check_lease", "priority": 120, "actions": [{"op": "set_fact", "key": "asked_lease", "entity": "asked_lease"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_pets", "from": ["ask_utilities", "ask_area", "ask_lease", "confirm_visit"], "intent": "ask_pets", "priority": 110, "actions": [], "next": "stay", "reply": "pets_info", "alsoPromptCurrentNode": true},
+    {"id": "t_help", "from": ["ask_utilities", "ask_area", "ask_lease", "confirm_visit"], "intent": "ask_help", "priority": 105, "actions": [], "next": "stay", "reply": "help_repeat", "alsoPromptCurrentNode": true},
+    {"id": "t_confirm", "from": ["confirm_visit"], "intent": "confirm", "priority": 120, "when": {"all": [{"has_fact": "asked_utilities"}, {"has_fact": "asked_area"}, {"has_fact": "asked_lease"}]}, "actions": [{"op": "set_fact", "key": "confirmed", "value": true}], "next": "finished"}
+  ],
+  "nextMissing": [
+    {"fact": "asked_utilities", "node": "ask_utilities"},
+    {"fact": "asked_area", "node": "ask_area"},
+    {"fact": "asked_lease", "node": "ask_lease"}
+  ],
+  "whenAllPresent": "confirm_visit",
+  "responses": {
+    "opening": [{"id": "a", "en": "Welcome in! This is the one-bedroom unit with afternoon sunlight. Would you like to ask about rent and utilities first?", "pt": "Entre! Este é o apartamento de um quarto com sol da tarde. Quer perguntar sobre aluguel e contas primeiro?"}],
+    "ask_utilities": [{"id": "a", "en": "Do you have any questions about utilities or monthly bills?", "pt": "Tem alguma dúvida sobre contas (utilities) incluídas no aluguel?"}],
+    "greet_reply": [{"id": "a", "en": "My pleasure! Feel free to ask about utilities, the neighborhood, or the lease.", "pt": "Por nada! Fique à vontade para perguntar sobre contas, vizinhança ou contrato."}],
+    "ask_area": [{"id": "a", "en": "Good question on {asked_utilities}: water and heating are included, while electricity and Wi-Fi are separate. What about the neighborhood or commute?", "pt": "Boa pergunta sobre {asked_utilities}: água e aquecimento estão incluídos, enquanto energia e Wi-Fi são à parte. E sobre o bairro ou transporte?"}],
+    "ask_lease": [{"id": "a", "en": "Regarding {asked_area}: the subway is a five-minute walk, groceries are two blocks away, and the street is quiet after 9 PM. Any questions on lease terms or deposit?", "pt": "Sobre {asked_area}: o metrô fica a 5 minutos a pé, há mercados a dois quarteirões e a rua é silenciosa após as 21h. Alguma dúvida sobre contrato ou caução?"}],
+    "confirm_visit": [{"id": "a", "en": "On {asked_lease}: it's a 12-month lease with one month's security deposit, move-in ready on the 1st. Should I send you the application link?", "pt": "Sobre {asked_lease}: contrato de 12 meses com um mês de caução, pronto para morar no dia 1º. Posso te enviar o link de candidatura?"}],
+    "pets_info": [{"id": "a", "en": "Yes, small pets and cats are welcome with no extra monthly fee.", "pt": "Sim, pets pequenos e gatos são bem-vindos sem taxa mensal extra."}],
+    "reset_reply": [{"id": "a", "en": "Sure, let's walk through the apartment details again from the start.", "pt": "Claro, vamos revisar os detalhes do apartamento desde o início."}],
+    "help_repeat": [{"id": "a", "en": "Happy to repeat that!", "pt": "Claro, vou repetir!"}],
+    "goodbye": [{"id": "a", "en": "I just sent over the application link with full details on {asked_utilities}, {asked_area}, and {asked_lease}. Thank you for visiting!", "pt": "Acabei de enviar o link da aplicação com todos os detalhes sobre {asked_utilities}, {asked_area} e {asked_lease}. Obrigado pela visita!"}],
+    "clarify_utilities": [{"id": "a", "en": "Try asking if utilities, heating, or internet are included in the rent.", "pt": "Tente perguntar se utilities, heating ou internet estão incluídos no aluguel."}],
+    "clarify_area": [{"id": "a", "en": "Ask about the subway/commute, whether the neighborhood is quiet, or nearby grocery stores.", "pt": "Pergunte sobre subway/transporte, se o bairro é quiet ou se há grocery stores por perto."}],
+    "clarify_lease": [{"id": "a", "en": "Ask about the lease length, security deposit, move-in date, or how to apply.", "pt": "Pergunte sobre lease (contrato), security deposit (caução), move-in ou como aplicar."}],
+    "clarify_confirm": [{"id": "a", "en": "Say \"Please send the link\" or \"Sounds great\" to wrap up the viewing.", "pt": "Diga \"Please send the link\" ou \"Sounds great\" para encerrar a visita."}],
+    "clarify_general": [{"id": "a", "en": "Could you rephrase your question about the apartment?", "pt": "Pode reformular sua pergunta sobre o apartamento?"}]
+  },
+  "labels": {
+    "asked_utilities": {
+      "all_utilities": {"en": "utilities and bills", "pt": "contas incluídas"},
+      "internet": {"en": "Wi-Fi and electricity", "pt": "Wi-Fi e energia"},
+      "heating": {"en": "water and heating", "pt": "água e aquecimento"}
+    },
+    "asked_area": {
+      "transit": {"en": "public transit", "pt": "transporte público"},
+      "quietness": {"en": "neighborhood quietness", "pt": "tranquilidade do bairro"},
+      "groceries": {"en": "nearby groceries", "pt": "mercados próximos"}
+    },
+    "asked_lease": {
+      "duration_deposit": {"en": "lease and deposit", "pt": "contrato e caução"},
+      "move_in": {"en": "move-in date", "pt": "data de mudança"},
+      "application": {"en": "application process", "pt": "processo de candidatura"}
+    }
+  },
+  "missions": [
+    {"id": "utilities", "titlePt": "Perguntar quais contas estão incluídas", "required": true, "when": {"has_fact": "asked_utilities"}},
+    {"id": "area", "titlePt": "Checar transporte ou barulho do bairro", "required": true, "when": {"has_fact": "asked_area"}},
+    {"id": "lease", "titlePt": "Perguntar sobre contrato e caução", "required": true, "when": {"has_fact": "asked_lease"}},
+    {"id": "confirm", "titlePt": "Encerrar a visita ou pedir o link", "required": true, "when": {"fact_equals": {"key": "confirmed", "value": true}}}
+  ],
+  "feedbackRuleIds": ["grammar.information_uncountable", "grammar.explain_me", "grammar.depend_on", "grammar.make_question", "grammar.agree_be"],
+  "targetVocabulary": ["utilities", "subway", "neighborhood", "walking distance", "lease", "deposit"]
+}

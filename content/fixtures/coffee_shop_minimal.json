@@ -1,0 +1,53 @@
+{
+  "name": "coffee_shop_minimal_replay",
+  "scenarioId": "daily_coffee_shop",
+  "scenarioVersion": 1,
+  "seed": 42,
+  "steps": [
+    {
+      "input": "I'd like a latte, please.",
+      "expectOutcome": "ACCEPTED",
+      "expectNode": "ask_size",
+      "expectFacts": {"drink": "latte"}
+    },
+    {
+      "input": "How much is it?",
+      "expectOutcome": "ACCEPTED",
+      "expectNode": "ask_size",
+      "expectFacts": {"drink": "latte"}
+    },
+    {
+      "input": "Large, please.",
+      "expectOutcome": "ACCEPTED",
+      "expectNode": "ask_service",
+      "expectFacts": {"drink": "latte", "size": "large"}
+    },
+    {
+      "input": "To go, please.",
+      "expectOutcome": "ACCEPTED",
+      "expectNode": "ask_payment",
+      "expectFacts": {"drink": "latte", "size": "large", "service": "takeaway"}
+    },
+    {
+      "input": "By card.",
+      "expectOutcome": "ACCEPTED",
+      "expectNode": "confirm_order",
+      "expectFacts": {"drink": "latte", "size": "large", "service": "takeaway", "payment": "card"}
+    },
+    {
+      "input": "Actually, make it small.",
+      "expectOutcome": "ACCEPTED",
+      "expectNode": "confirm_order",
+      "expectFacts": {"drink": "latte", "size": "small", "service": "takeaway", "payment": "card"}
+    },
+    {
+      "input": "Yes, that's right.",
+      "expectOutcome": "FINISHED",
+      "expectNode": "finished",
+      "expectFacts": {"confirmed": true}
+    }
+  ],
+  "expectRequiredMissionsAchieved": 5,
+  "expectStatus": "COMPLETED",
+  "expectAutonomyPercent": 100
+}

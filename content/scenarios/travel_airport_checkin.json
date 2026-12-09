@@ -1,0 +1,438 @@
+{
+  "schemaVersion": 1,
+  "id": "travel_airport_checkin",
+  "version": 1,
+  "titlePt": "Check-in no aeroporto",
+  "category": "travel",
+  "level": "A1_A2",
+  "persona": {
+    "id": "sarah",
+    "name": "Sarah",
+    "rolePt": "Atendente de check-in",
+    "formality": "polite"
+  },
+  "initialNode": "ask_destination",
+  "openingReply": "opening",
+  "fallbackReply": "clarify_general",
+  "contextValues": {
+    "gateCode": "B12",
+    "boardingTime": "10:20 AM",
+    "extraBagFee": {"amountMinor": 4500, "currency": "USD"}
+  },
+  "facts": {
+    "destination": {"type": "enum", "values": ["miami", "new_york", "london", "orlando", "toronto"]},
+    "seat": {"type": "enum", "values": ["window", "aisle", "middle"]},
+    "baggage": {"type": "enum", "values": ["checked", "carry_on", "both"]},
+    "passportShown": {"type": "boolean"},
+    "confirmed": {"type": "boolean"}
+  },
+  "entities": {
+    "destination": {
+      "miami": ["miami"],
+      "new_york": ["new york", "nyc", "jfk"],
+      "london": ["london", "heathrow"],
+      "orlando": ["orlando"],
+      "toronto": ["toronto"]
+    },
+    "seat": {
+      "window": ["window seat", "window", "by the window"],
+      "aisle": ["aisle seat", "aisle", "on the aisle"],
+      "middle": ["middle seat", "middle"]
+    },
+    "baggage": {
+      "both": ["both", "one checked and one carry on", "checking one bag and carry on"],
+      "carry_on": ["carry on", "carry-on", "hand luggage", "hand bag", "just a backpack", "no checked bags", "no bags to check", "only carry on", "not checking any bags"],
+      "checked": ["checked bag", "check one bag", "one suitcase", "suitcase to check", "two bags", "check my bag", "checking one bag", "checking a bag", "luggage to check", "check a suitcase", "suitcase"]
+    }
+  },
+  "intents": [
+    {
+      "id": "greet",
+      "category": "greeting",
+      "patterns": ["hi", "hello", "hey", "good morning", "good afternoon", "good evening"],
+      "requires": []
+    },
+    {
+      "id": "checkin_destination",
+      "category": "normal",
+      "patterns": [
+        "i am flying to {destination}",
+        "flying to {destination}",
+        "going to {destination}",
+        "i would like to check in for my flight to {destination}",
+        "i would like to check in to {destination}",
+        "i want to check in for my flight to {destination}",
+        "i want to check in to {destination}",
+        "check in for {destination}",
+        "check in to {destination}",
+        "my flight is to {destination}",
+        "to {destination}",
+        "{destination}",
+        "{destination} please",
+        "i am traveling to {destination}",
+        "here is my passport i am flying to {destination}",
+        "i am flying to {destination} here is my passport"
+      ],
+      "requires": ["destination"],
+      "aux": ["passport", "flight", "check", "ticket"]
+    },
+    {
+      "id": "show_passport",
+      "category": "normal",
+      "patterns": [
+        "here is my passport",
+        "here you go my passport",
+        "my passport"
+      ],
+      "requires": []
+    },
+    {
+      "id": "choose_seat",
+      "category": "correction",
+      "patterns": [
+        "{seat}",
+        "{seat} please",
+        "a {seat}",
+        "an {seat}",
+        "a {seat} would be great",
+        "an {seat} would be great",
+        "could i have a {seat}",
+        "could i have an {seat}",
+        "can i have a {seat}",
+        "can i get a {seat}",
+        "i would like a {seat}",
+        "i would like an {seat}",
+        "i prefer a {seat}",
+        "i prefer an {seat}",
+        "i prefer {seat}",
+        "i want a {seat}",
+        "actually make it a {seat}",
+        "actually {seat}",
+        "change my seat to {seat}",
+        "switch to {seat}",
+        "make it {seat}"
+      ],
+      "requires": ["seat"],
+      "aux": ["seat", "prefer", "please"]
+    },
+    {
+      "id": "declare_baggage",
+      "category": "normal",
+      "patterns": [
+        "{baggage}",
+        "{baggage} please",
+        "i have {baggage}",
+        "i have a {baggage}",
+        "i am bringing {baggage}",
+        "just this {baggage}",
+        "just {baggage}",
+        "only {baggage}",
+        "i would like to check one bag",
+        "i have one suitcase to check",
+        "just this carry on bag",
+        "no bags"
+      ],
+      "requires": ["baggage"],
+      "aux": ["bag", "suitcase", "luggage", "check"]
+    },
+    {
+      "id": "ask_gate",
+      "category": "lateral_question",
+      "patterns": [
+        "which gate is it",
+        "what gate is it",
+        "which gate does the flight leave from",
+        "where is the gate",
+        "what time does boarding start",
+        "when does boarding start",
+        "when do we board",
+        "is the flight on time",
+        "how much is an extra bag"
+      ],
+      "requires": []
+    },
+    {
+      "id": "cancel_checkin",
+      "category": "cancel",
+      "patterns": ["cancel my check in", "start over", "reset my check in", "cancel everything"],
+      "requires": []
+    },
+    {
+      "id": "ask_help",
+      "category": "help",
+      "patterns": ["could you repeat that", "can you repeat that", "i do not understand", "repeat please", "help"],
+      "requires": []
+    },
+    {
+      "id": "confirm",
+      "category": "normal",
+      "patterns": [
+        "yes",
+        "yes that is right",
+        "yes looks good",
+        "no that is everything",
+        "that is everything",
+        "that is all",
+        "no other questions",
+        "all good",
+        "perfect",
+        "thank you",
+        "thanks",
+        "sounds good",
+        "correct"
+      ],
+      "requires": []
+    }
+  ],
+  "nodes": [
+    {
+      "id": "ask_destination",
+      "prompt": "ask_dest_prompt",
+      "clarifyPrompt": "clarify_dest",
+      "suggestions": [
+        {"en": "Hi! I'm flying to Miami. Here is my passport.", "pt": "Oi! Estou voando para Miami. Aqui está meu passaporte."},
+        {"en": "I'd like to check in for my flight to Miami.", "pt": "Gostaria de fazer check-in para meu voo para Miami."},
+        {"en": "Good morning! Flying to London today.", "pt": "Bom dia! Voando para Londres hoje."}
+      ]
+    },
+    {
+      "id": "ask_seat",
+      "prompt": "ask_seat",
+      "clarifyPrompt": "clarify_seat",
+      "suggestions": [
+        {"en": "Could I have a window seat, please?", "pt": "Poderia me dar um assento na janela, por favor?"},
+        {"en": "An aisle seat would be great, thanks.", "pt": "Um assento no corredor seria ótimo, obrigado."}
+      ]
+    },
+    {
+      "id": "ask_baggage",
+      "prompt": "ask_baggage",
+      "clarifyPrompt": "clarify_baggage",
+      "suggestions": [
+        {"en": "I have one suitcase to check. Which gate is it?", "pt": "Tenho uma mala para despachar. Qual é o portão?"},
+        {"en": "Just this carry-on bag. What time does boarding start?", "pt": "Só esta bagagem de mão. Que horas começa o embarque?"}
+      ]
+    },
+    {
+      "id": "confirm_checkin",
+      "prompt": "confirm_checkin",
+      "clarifyPrompt": "clarify_confirm",
+      "suggestions": [
+        {"en": "Yes, that's right. Thank you!", "pt": "Sim, está certo. Obrigado!"},
+        {"en": "Actually, could I switch to an aisle seat?", "pt": "Na verdade, posso trocar para o corredor?"},
+        {"en": "What time does boarding start?", "pt": "Que horas começa o embarque?"}
+      ]
+    },
+    {
+      "id": "finished",
+      "terminal": true,
+      "prompt": "goodbye"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t_greet",
+      "from": ["ask_destination"],
+      "intent": "greet",
+      "priority": 60,
+      "actions": [],
+      "next": "stay",
+      "reply": "greet_reply"
+    },
+    {
+      "id": "t_cancel",
+      "from": ["ask_destination", "ask_seat", "ask_baggage", "confirm_checkin"],
+      "intent": "cancel_checkin",
+      "priority": 200,
+      "actions": [
+        {"op": "clear_fact", "key": "destination"},
+        {"op": "clear_fact", "key": "seat"},
+        {"op": "clear_fact", "key": "baggage"},
+        {"op": "clear_fact", "key": "passportShown"},
+        {"op": "clear_fact", "key": "confirmed"}
+      ],
+      "next": "ask_destination",
+      "reply": "reset_reply"
+    },
+    {
+      "id": "t_dest",
+      "from": ["ask_destination", "ask_seat", "ask_baggage", "confirm_checkin"],
+      "intent": "checkin_destination",
+      "priority": 120,
+      "actions": [
+        {"op": "set_fact", "key": "destination", "entity": "destination"},
+        {"op": "set_fact", "key": "passportShown", "value": true},
+        {"op": "set_fact", "key": "seat", "entity": "seat", "optional": true},
+        {"op": "set_fact", "key": "baggage", "entity": "baggage", "optional": true},
+        {"op": "clear_fact", "key": "confirmed"}
+      ],
+      "next": "next_missing"
+    },
+    {
+      "id": "t_passport",
+      "from": ["ask_destination"],
+      "intent": "show_passport",
+      "priority": 80,
+      "actions": [
+        {"op": "set_fact", "key": "passportShown", "value": true}
+      ],
+      "next": "stay",
+      "reply": "passport_need_dest"
+    },
+    {
+      "id": "t_seat",
+      "from": ["ask_seat", "ask_baggage", "confirm_checkin"],
+      "intent": "choose_seat",
+      "priority": 115,
+      "when": {"has_fact": "destination"},
+      "actions": [
+        {"op": "set_fact", "key": "seat", "entity": "seat"},
+        {"op": "clear_fact", "key": "confirmed"}
+      ],
+      "next": "next_missing"
+    },
+    {
+      "id": "t_baggage",
+      "from": ["ask_seat", "ask_baggage", "confirm_checkin"],
+      "intent": "declare_baggage",
+      "priority": 115,
+      "when": {"has_fact": "destination"},
+      "actions": [
+        {"op": "set_fact", "key": "baggage", "entity": "baggage"},
+        {"op": "clear_fact", "key": "confirmed"}
+      ],
+      "next": "next_missing"
+    },
+    {
+      "id": "t_gate_info",
+      "from": ["ask_destination", "ask_seat", "ask_baggage", "confirm_checkin"],
+      "intent": "ask_gate",
+      "priority": 100,
+      "actions": [],
+      "next": "stay",
+      "reply": "gate_info",
+      "alsoPromptCurrentNode": true
+    },
+    {
+      "id": "t_help",
+      "from": ["ask_destination", "ask_seat", "ask_baggage", "confirm_checkin"],
+      "intent": "ask_help",
+      "priority": 105,
+      "actions": [],
+      "next": "stay",
+      "reply": "help_repeat",
+      "alsoPromptCurrentNode": true
+    },
+    {
+      "id": "t_confirm",
+      "from": ["confirm_checkin"],
+      "intent": "confirm",
+      "priority": 120,
+      "when": {
+        "all": [
+          {"has_fact": "destination"},
+          {"has_fact": "seat"},
+          {"has_fact": "baggage"}
+        ]
+      },
+      "actions": [
+        {"op": "set_fact", "key": "confirmed", "value": true}
+      ],
+      "next": "finished"
+    }
+  ],
+  "nextMissing": [
+    {"fact": "destination", "node": "ask_destination"},
+    {"fact": "seat", "node": "ask_seat"},
+    {"fact": "baggage", "node": "ask_baggage"}
+  ],
+  "whenAllPresent": "confirm_checkin",
+  "responses": {
+    "opening": [
+      {"id": "a", "en": "Good morning! Welcome to SkyAir. Where are you flying today, and may I see your passport?", "pt": "Bom dia! Bem-vindo à SkyAir. Para onde você está voando hoje, e posso ver seu passaporte?"}
+    ],
+    "ask_dest_prompt": [
+      {"id": "a", "en": "Where are you flying today? (For example: Miami, New York, London, Orlando, or Toronto.)", "pt": "Para onde você está voando hoje? (Por exemplo: Miami, Nova York, Londres, Orlando ou Toronto.)"}
+    ],
+    "greet_reply": [
+      {"id": "a", "en": "Good morning! Where are you flying to today?", "pt": "Bom dia! Para onde você está voando hoje?"}
+    ],
+    "passport_need_dest": [
+      {"id": "a", "en": "Thanks for your passport! Could you confirm your destination city?", "pt": "Obrigada pelo passaporte! Pode confirmar a cidade de destino?"}
+    ],
+    "ask_seat": [
+      {"id": "a", "en": "Thank you! I found your flight to {destination}. Would you prefer a window seat or an aisle seat?", "pt": "Obrigada! Encontrei seu voo para {destination}. Você prefere assento na janela ou no corredor?"},
+      {"id": "b", "en": "Great, your booking to {destination} is right here. Window or aisle seat?", "pt": "Ótimo, sua reserva para {destination} está aqui. Janela ou corredor?"}
+    ],
+    "ask_baggage": [
+      {"id": "a", "en": "Got it — {seat} confirmed! Are you checking any bags today, or just bringing a carry-on?", "pt": "Anotado — {seat} confirmado! Vai despachar alguma mala hoje ou levar só bagagem de mão?"}
+    ],
+    "confirm_checkin": [
+      {"id": "a", "en": "All set to print: flight to {destination}, {seat}, {baggage}. Boarding is at {boardingTime} from Gate {gateCode}. Does everything look right?", "pt": "Tudo pronto para imprimir: voo para {destination}, {seat}, {baggage}. Embarque às {boardingTime} no portão {gateCode}. Tudo certo?"}
+    ],
+    "gate_info": [
+      {"id": "a", "en": "The flight is on time! Boarding starts at {boardingTime} at Gate {gateCode}. An extra checked bag is {extraBagFee}.", "pt": "O voo está no horário! O embarque começa às {boardingTime} no portão {gateCode}. Uma mala despachada extra custa {extraBagFee}."}
+    ],
+    "reset_reply": [
+      {"id": "a", "en": "No problem, let's start your check-in again. Where are you flying today?", "pt": "Sem problema, vamos recomeçar seu check-in. Para onde você está voando hoje?"}
+    ],
+    "help_repeat": [
+      {"id": "a", "en": "Of course, let me repeat that clearly.", "pt": "Claro, vou repetir com clareza."}
+    ],
+    "goodbye": [
+      {"id": "a", "en": "Here is your boarding pass for {destination}! Have a wonderful flight from Gate {gateCode}!", "pt": "Aqui está seu cartão de embarque para {destination}! Tenha um ótimo voo pelo portão {gateCode}!"}
+    ],
+    "clarify_dest": [
+      {"id": "a", "en": "Sorry, which city are you flying to? (Miami, New York, London, Orlando, or Toronto.)", "pt": "Desculpe, para qual cidade você está voando? (Miami, New York, London, Orlando ou Toronto.)"}
+    ],
+    "clarify_seat": [
+      {"id": "a", "en": "Sorry, would you like a window seat, aisle seat, or middle seat?", "pt": "Desculpe, prefere assento na janela (window), corredor (aisle) ou meio (middle)?"}
+    ],
+    "clarify_baggage": [
+      {"id": "a", "en": "Sorry, are you checking a suitcase (checked bag) or just carrying a carry-on bag?", "pt": "Desculpe, você vai despachar uma mala (checked bag) ou levar apenas bagagem de mão (carry-on)?"}
+    ],
+    "clarify_confirm": [
+      {"id": "a", "en": "Does your boarding pass look correct? Say \"Yes, that's right\" to finish or ask to change your seat.", "pt": "Seu cartão de embarque está certo? Diga \"Yes, that's right\" para concluir ou peça para trocar o assento."}
+    ],
+    "clarify_general": [
+      {"id": "a", "en": "Sorry, I didn't catch that. Could you say it again?", "pt": "Desculpe, não entendi. Poderia repetir?"}
+    ]
+  },
+  "labels": {
+    "destination": {
+      "miami": {"en": "Miami", "pt": "Miami"},
+      "new_york": {"en": "New York", "pt": "Nova York"},
+      "london": {"en": "London", "pt": "Londres"},
+      "orlando": {"en": "Orlando", "pt": "Orlando"},
+      "toronto": {"en": "Toronto", "pt": "Toronto"}
+    },
+    "seat": {
+      "window": {"en": "a window seat (14A)", "pt": "assento na janela (14A)"},
+      "aisle": {"en": "an aisle seat (14C)", "pt": "assento no corredor (14C)"},
+      "middle": {"en": "a middle seat (14B)", "pt": "assento do meio (14B)"}
+    },
+    "baggage": {
+      "checked": {"en": "one checked suitcase", "pt": "uma mala despachada"},
+      "carry_on": {"en": "carry-on only", "pt": "apenas bagagem de mão"},
+      "both": {"en": "one checked bag and a carry-on", "pt": "uma mala despachada e uma de mão"}
+    }
+  },
+  "missions": [
+    {"id": "destination", "titlePt": "Informar o destino do voo", "required": true, "when": {"has_fact": "destination"}},
+    {"id": "seat", "titlePt": "Escolher assento (janela ou corredor)", "required": true, "when": {"has_fact": "seat"}},
+    {"id": "baggage", "titlePt": "Informar situação da bagagem", "required": true, "when": {"has_fact": "baggage"}},
+    {"id": "confirm", "titlePt": "Confirmar cartão de embarque", "required": true, "when": {"fact_equals": {"key": "confirmed", "value": true}}}
+  ],
+  "feedbackRuleIds": [
+    "grammar.agree_be",
+    "grammar.information_uncountable",
+    "grammar.need_to_verb",
+    "grammar.on_vacation",
+    "grammar.explain_me",
+    "grammar.make_question",
+    "style.polite_order"
+  ],
+  "targetVocabulary": [
+    "check in", "passport", "window seat", "aisle seat", "carry on", "suitcase", "boarding", "gate"
+  ]
+}

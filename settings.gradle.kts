@@ -25,3 +25,5 @@ dependencyResolutionManagement {
 rootProject.name = "FalaUp"
 
 include(":app")
+include(":dialogue-core")
+include(":dialogue-cli")

@@ -182,7 +182,7 @@ fun TactileButton(
                 modifier = modifier
                     .defaultMinSize(minHeight = height + 4.dp)
                     .height(height + 4.dp)
-                    .padding(end = 3.dp)
+                    .padding(end = 4.dp)
                     .graphicsLayer {
                         scaleX = scale
                         scaleY = scale
@@ -190,12 +190,12 @@ fun TactileButton(
                         cameraDistance = 14f * density
                     }
             ) {
-                // Hard comic ink offset shadow (+3.5dp x, +4dp y)
+                // Hard comic ink offset shadow (+4dp x, +4dp y)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(height)
-                        .offset(x = 3.5.dp, y = 4.dp)
+                        .offset(x = 4.dp, y = 4.dp)
                         .clip(shape)
                         .background(if (enabled) ext.cardLedge else MaterialTheme.colorScheme.outlineVariant)
                 )
@@ -420,7 +420,7 @@ private fun ButtonInnerRow(
                 tint = contentColor,
                 modifier = Modifier.size(19.dp)
             )
-            Spacer(Modifier.width(7.dp))
+            Spacer(Modifier.width(8.dp))
         }
         Text(
             text = text,
@@ -428,7 +428,6 @@ private fun ButtonInnerRow(
                 MaterialTheme.typography.titleMedium.copy(
                     fontFamily = BangersFontFamily,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 18.sp,
                     letterSpacing = 1.1.sp
                 )
             } else {
@@ -479,12 +478,12 @@ fun TactileCard(
     when (ext.universe) {
         AppUniverse.HEROES -> {
             val shape = RoundedCornerShape(8.dp)
-            Box(modifier = modifier.then(pressModifier).padding(end = 3.5.dp, bottom = 4.dp)) {
+            Box(modifier = modifier.then(pressModifier).padding(end = 4.dp, bottom = 4.dp)) {
                 // Hard diagonal ink shadow
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .offset(x = 3.5.dp, y = 4.dp)
+                        .offset(x = 4.dp, y = 4.dp)
                         .clip(shape)
                         .background(ledgeColor)
                 )
@@ -527,7 +526,7 @@ fun TactileCard(
                     .then(pressModifier)
                     .clip(shape)
                     .background(ledgeColor)
-                    .padding(bottom = 3.dp)
+                    .padding(bottom = 4.dp)
             ) {
                 Surface(
                     modifier = Modifier
@@ -671,7 +670,7 @@ fun UniverseSwitchPill(
             .background(bg)
             .border(if (universe == AppUniverse.HEROES) 2.dp else 1.2.dp, border, shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -680,7 +679,7 @@ fun UniverseSwitchPill(
             tint = if (universe == AppUniverse.SPACE) MaterialTheme.colorScheme.primary else fg,
             modifier = Modifier.size(16.dp)
         )
-        Spacer(Modifier.width(5.dp))
+        Spacer(Modifier.width(4.dp))
         Text(
             text = when (universe) {
                 AppUniverse.HEROES -> "HQ • ${universe.labelPt.uppercase()}"
@@ -721,7 +720,7 @@ fun StreakPill(streak: Int, modifier: Modifier = Modifier) {
                 else if (active) ext.streakFlame.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outline,
                 shape = shape
             )
-            .padding(horizontal = 9.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -730,7 +729,7 @@ fun StreakPill(streak: Int, modifier: Modifier = Modifier) {
             tint = if (active) ext.streakFlame else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(16.dp)
         )
-        Spacer(Modifier.width(3.dp))
+        Spacer(Modifier.width(4.dp))
         Text(
             text = "$streak",
             style = MaterialTheme.typography.labelLarge.copy(
@@ -759,7 +758,7 @@ fun XpPill(xpTotal: Int, modifier: Modifier = Modifier) {
                 color = if (ext.universe == AppUniverse.HEROES) ext.inkBorder else ext.goldStar.copy(alpha = 0.65f),
                 shape = shape
             )
-            .padding(horizontal = 9.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -768,7 +767,7 @@ fun XpPill(xpTotal: Int, modifier: Modifier = Modifier) {
             tint = ext.goldLedge,
             modifier = Modifier.size(16.dp)
         )
-        Spacer(Modifier.width(2.dp))
+        Spacer(Modifier.width(4.dp))
         Text(
             text = "$xpTotal",
             style = MaterialTheme.typography.labelLarge.copy(
@@ -802,7 +801,7 @@ fun LevelBadgePill(level: CefrLevel, modifier: Modifier = Modifier) {
                     Modifier.border(1.2.dp, ext.inkBorder, shape)
                 } else Modifier
             )
-            .padding(horizontal = 7.dp, vertical = 3.dp)
+            .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
         Text(
             text = if (ext.universe == AppUniverse.RPG) "CD ${level.code}" else level.code,
@@ -874,7 +873,7 @@ fun StarRatingRow(
 ) {
     val gold = FalaUpThemeTokens.colors.goldStar
     val muted = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         for (i in 1..3) {
             Icon(
                 imageVector = if (i <= stars) Icons.Rounded.Star else Icons.Rounded.StarOutline,
@@ -960,7 +959,7 @@ fun FirebaseAiNoticeBanner(
                 color = ext.demoBannerBorder,
                 shape = shape
             )
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -974,10 +973,10 @@ fun FirebaseAiNoticeBanner(
                 imageVector = Icons.Rounded.AutoAwesome,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.size(15.dp)
+                modifier = Modifier.size(16.dp)
             )
         }
-        Spacer(Modifier.width(9.dp))
+        Spacer(Modifier.width(8.dp))
         Text(
             text = text,
             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),

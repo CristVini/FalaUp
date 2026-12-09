@@ -97,13 +97,15 @@ import com.example.ui.components.VoiceWaveform
 import com.example.ui.components.categoryAccentColor
 import com.example.ui.viewmodel.RoleplayUiState
 import com.example.voice.VoiceUiState
+import com.falaup.dialogue.contract.InputSource
 import kotlinx.coroutines.delay
 
 @Composable
 fun RoleplayScreen(
     uiState: RoleplayUiState,
     voiceState: VoiceUiState,
-    onSendText: (String) -> Unit,
+    onSendText: (String, InputSource) -> Unit,
+    onRetryPendingTurn: () -> Unit = {},
     onInputTextChange: (String) -> Unit,
     onToggleInputMode: () -> Unit,
     onSetInputMode: (InputMode) -> Unit,
@@ -144,7 +146,7 @@ fun RoleplayScreen(
     ) { granted ->
         if (granted) {
             micPermissionDeniedBanner = false
-            onStartListening(uiState.accent) { spoken -> onSendText(spoken) }
+            onStartListening(uiState.accent) { spoken -> onSendText(spoken, InputSource.TRANSCRIBED) }
         } else {
             micPermissionDeniedBanner = true
             onSetInputMode(InputMode.TEXT)
@@ -212,9 +214,9 @@ fun RoleplayScreen(
                             PersonaAvatar(
                                 initials = scenario.personaInitials,
                                 category = scenario.category,
-                                size = 38.dp
+                                size = 40.dp
                             )
-                            Spacer(Modifier.width(10.dp))
+                            Spacer(Modifier.width(8.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = scenario.personaName,
@@ -256,10 +258,10 @@ fun RoleplayScreen(
                             Button(
                                 onClick = onFinishAndEvaluate,
                                 enabled = !uiState.isEvaluating && !uiState.isSending,
-                                shape = RoundedCornerShape(14.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                                 modifier = Modifier
-                                    .height(38.dp)
+                                    .height(40.dp)
                                     .testTag("roleplay_finish_button")
                             ) {
                                 Text(
@@ -270,9 +272,10 @@ fun RoleplayScreen(
                         }
 
                         // Tappable Mission Progress Strip
-                        Spacer(Modifier.height(6.dp))
-                        val progress = if (uiState.missions.isNotEmpty()) {
-                            uiState.completedMissionCount.toFloat() / uiState.missions.size.toFloat()
+                        Spacer(Modifier.height(8.dp))
+                        val totalReq = uiState.requiredMissionCount
+                        val progress = if (totalReq > 0) {
+                            uiState.completedMissionCount.toFloat() / totalReq.toFloat()
                         } else 0f
                         Row(
                             modifier = Modifier
@@ -281,16 +284,16 @@ fun RoleplayScreen(
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
                                 .clickable { showMissionsPanel = !showMissionsPanel }
-                                .padding(horizontal = 12.dp, vertical = 7.dp)
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
                                 .testTag("roleplay_missions_toggle"),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
                                 text = stringResource(
                                     R.string.roleplay_missions_progress,
                                     uiState.completedMissionCount,
-                                    uiState.missions.size
+                                    totalReq
                                 ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = accentColor
@@ -302,7 +305,7 @@ fun RoleplayScreen(
                                 strokeCap = StrokeCap.Round,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(7.dp)
+                                    .height(8.dp)
                                     .clip(RoundedCornerShape(50))
                             )
                             Icon(
@@ -321,8 +324,8 @@ fun RoleplayScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 uiState.missions.forEach { mission ->
                                     Row(
@@ -344,14 +347,14 @@ fun RoleplayScreen(
                                             modifier = Modifier.size(18.dp)
                                         )
                                         Text(
-                                            text = mission.titlePt,
+                                            text = if (mission.revoked) "${mission.titlePt} (revogado)" else mission.titlePt,
                                             style = MaterialTheme.typography.bodySmall.copy(
                                                 fontWeight = if (mission.completed) FontWeight.SemiBold else FontWeight.Normal
                                             ),
-                                            color = if (mission.completed) {
-                                                MaterialTheme.colorScheme.primary
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurface
+                                            color = when {
+                                                mission.completed -> MaterialTheme.colorScheme.primary
+                                                mission.revoked -> MaterialTheme.colorScheme.error
+                                                else -> MaterialTheme.colorScheme.onSurface
                                             }
                                         )
                                     }
@@ -370,9 +373,9 @@ fun RoleplayScreen(
                     onSpeakSuggestion = { id, text ->
                         onSpeak(id, text, uiState.accent, uiState.speechRate)
                     },
-                    onUseSuggestion = { text -> onSendText(text) },
+                    onUseSuggestion = { text -> onSendText(text, InputSource.SUGGESTED) },
                     onInputTextChange = onInputTextChange,
-                    onSendText = { onSendText(uiState.inputText) },
+                    onSendText = { onSendText(uiState.inputText, InputSource.TYPED) },
                     onToggleInputMode = {
                         onCancelListening()
                         onClearVoiceError()
@@ -389,7 +392,7 @@ fun RoleplayScreen(
                             ) == PackageManager.PERMISSION_GRANTED
                             if (hasPerm) {
                                 onStartListening(uiState.accent) { spoken ->
-                                    onSendText(spoken)
+                                    onSendText(spoken, InputSource.TRANSCRIBED)
                                 }
                             } else {
                                 permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
@@ -414,7 +417,7 @@ fun RoleplayScreen(
                     if (uiState.isPlaceholderAi) {
                         FirebaseAiNoticeBanner(
                             text = stringResource(R.string.ai_demo_notice_short),
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                         )
                     }
 
@@ -423,26 +426,36 @@ fun RoleplayScreen(
                         enter = expandVertically() + fadeIn(),
                         exit = shrinkVertically() + fadeOut()
                     ) {
+                        val bannerBg = if (uiState.missionBannerIsRevocation) {
+                            MaterialTheme.colorScheme.errorContainer
+                        } else {
+                            MaterialTheme.colorScheme.primaryContainer
+                        }
+                        val bannerFg = if (uiState.missionBannerIsRevocation) {
+                            MaterialTheme.colorScheme.onErrorContainer
+                        } else {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 4.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(MaterialTheme.colorScheme.primaryContainer)
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                .padding(horizontal = 16.dp, vertical = 4.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(bannerBg)
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.EmojiEvents,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = bannerFg,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = uiState.missionCelebrationText.orEmpty(),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                color = bannerFg
                             )
                         }
                     }
@@ -453,8 +466,8 @@ fun RoleplayScreen(
                             .weight(1f)
                             .fillMaxWidth()
                             .testTag("roleplay_messages_list"),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         items(uiState.messages, key = { it.id }) { msg ->
                             if (msg.isUser) {
@@ -511,8 +524,8 @@ fun RoleplayScreen(
                             item(key = "thinking") {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    modifier = Modifier.padding(start = 42.dp, top = 4.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.padding(start = 40.dp, top = 4.dp)
                                 ) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(16.dp),
@@ -545,13 +558,13 @@ fun RoleplayScreen(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
-                                    Spacer(Modifier.height(10.dp))
+                                    Spacer(Modifier.height(16.dp))
                                     TactileButton(
                                         text = stringResource(R.string.roleplay_exit_evaluate),
                                         onClick = onFinishAndEvaluate,
                                         containerColor = MaterialTheme.colorScheme.secondary,
                                         ledgeColor = com.example.ui.theme.FalaUpThemeTokens.colors.secondaryLedge,
-                                        height = 46.dp,
+                                        height = 48.dp,
                                         modifier = Modifier.testTag("roleplay_wrapup_evaluate_btn")
                                     )
                                 }
@@ -559,13 +572,52 @@ fun RoleplayScreen(
                         }
                     }
 
+                    if (uiState.guidedModeRecommended && !uiState.isSessionFinished) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 4.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f))
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = stringResource(R.string.roleplay_guided_notice),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(onClick = onFinishAndEvaluate) {
+                                Text("Encerrar")
+                            }
+                        }
+                    }
+
                     if (uiState.errorMessage != null) {
-                        Text(
-                            text = uiState.errorMessage,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = uiState.errorMessage,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (uiState.pendingRetryTurn != null) {
+                                TextButton(
+                                    onClick = onRetryPendingTurn,
+                                    modifier = Modifier.testTag("roleplay_retry_turn_button")
+                                ) {
+                                    Text(stringResource(R.string.roleplay_retry_send))
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -584,7 +636,7 @@ fun RoleplayScreen(
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         CircularProgressIndicator()
                         Text(
@@ -658,7 +710,7 @@ private fun RoleplayBottomComposer(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .imePadding()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Collapsible "Ideias do que falar" tray
@@ -672,7 +724,7 @@ private fun RoleplayBottomComposer(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
-                        .padding(10.dp),
+                        .padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
@@ -689,14 +741,14 @@ private fun RoleplayBottomComposer(
                                 .background(MaterialTheme.colorScheme.surface)
                                 .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
                                 .clickable { onUseSuggestion(idea.english) }
-                                .padding(horizontal = 10.dp, vertical = 8.dp)
+                                .padding(horizontal = 8.dp, vertical = 8.dp)
                                 .testTag("suggestion_item_$idx"),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             IconButton(
                                 onClick = { onSpeakSuggestion(ideaId, idea.english) },
-                                modifier = Modifier.size(34.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
@@ -740,7 +792,7 @@ private fun RoleplayBottomComposer(
                             else MaterialTheme.colorScheme.surfaceVariant
                         )
                         .clickable(onClick = onToggleSuggestions)
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
                         .testTag("roleplay_ideas_button"),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -748,9 +800,9 @@ private fun RoleplayBottomComposer(
                         imageVector = Icons.Rounded.Lightbulb,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(15.dp)
+                        modifier = Modifier.size(16.dp)
                     )
-                    Spacer(Modifier.width(5.dp))
+                    Spacer(Modifier.width(4.dp))
                     Text(
                         text = stringResource(R.string.roleplay_ideas_btn),
                         style = MaterialTheme.typography.labelMedium,
@@ -785,7 +837,7 @@ private fun RoleplayBottomComposer(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
                             .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -850,7 +902,7 @@ private fun RoleplayBottomComposer(
                                 modifier = Modifier.size(30.dp)
                             )
                         }
-                        Spacer(Modifier.height(3.dp))
+                        Spacer(Modifier.height(4.dp))
                         Text(
                             text = if (voiceState.isListening) "Toque para enviar"
                             else stringResource(R.string.roleplay_mic_tap),
@@ -904,7 +956,7 @@ private fun RoleplayBottomComposer(
                             )
                         },
                         maxLines = 3,
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                         keyboardActions = KeyboardActions(onSend = { onSendText() }),
                         colors = OutlinedTextFieldDefaults.colors(

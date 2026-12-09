@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "id": "social_movies_hobbies",
+  "version": 1,
+  "titlePt": "Filmes, séries e hobbies",
+  "category": "social",
+  "level": "B1_B2",
+  "persona": {"id": "nina", "name": "Nina", "rolePt": "Colega de intercâmbio", "formality": "friendly"},
+  "initialNode": "ask_rec",
+  "openingReply": "opening",
+  "fallbackReply": "clarify_general",
+  "facts": {
+    "genre": {"type": "enum", "values": ["thriller", "comedy", "scifi", "documentary"]},
+    "hobby": {"type": "enum", "values": ["running", "cooking", "guitar", "podcasts", "reading"]},
+    "recharge": {"type": "enum", "values": ["pasta_playlist", "sunday_coffee", "outdoors", "quiet_night"]},
+    "confirmed": {"type": "boolean"}
+  },
+  "entities": {
+    "genre": {
+      "thriller": ["thriller", "mystery", "plot twist", "suspense"],
+      "comedy": ["comedy", "funny show", "sitcom", "funny movie"],
+      "scifi": ["sci-fi", "science fiction", "space series", "scifi"],
+      "documentary": ["documentary", "docuseries", "true story"]
+    },
+    "hobby": {
+      "running": ["running", "run", "jogging", "gym"],
+      "cooking": ["cooking", "cook", "new recipes", "baking"],
+      "guitar": ["guitar", "playing guitar", "play music"],
+      "podcasts": ["podcasts", "listening to podcasts", "listening podcasts", "listen podcasts", "listening music"],
+      "reading": ["reading", "books", "novels"]
+    },
+    "recharge": {
+      "pasta_playlist": ["pasta", "playlist", "homemade pasta", "good food"],
+      "sunday_coffee": ["sunday morning", "coffee outdoors", "slow morning"],
+      "outdoors": ["outdoors", "hiking", "nature", "beach walk"],
+      "quiet_night": ["quiet night", "sleep in", "relaxing at home", "nap"]
+    }
+  },
+  "intents": [
+    {"id": "greet", "category": "greeting", "patterns": ["hi nina", "hey nina", "hi", "hello"], "requires": []},
+    {"id": "recommend_show", "category": "normal", "patterns": ["i watched a {genre}", "i have been binge watching a {genre}", "i recommend a {genre}", "honestly a great {genre}", "totally worth it {genre}", "{genre}"], "requires": ["genre"]},
+    {"id": "share_hobby", "category": "normal", "patterns": ["in my free time i enjoy {hobby}", "i love {hobby}", "i really enjoy {hobby}", "i am into {hobby}", "{hobby}"], "requires": ["hobby"]},
+    {"id": "share_recharge", "category": "normal", "patterns": ["honestly {recharge}", "i love {recharge}", "my favorite is {recharge}", "nothing beats {recharge}", "{recharge}"], "requires": ["recharge"]},
+    {"id": "ask_help", "category": "help", "patterns": ["could you repeat that", "i do not understand", "help"], "requires": []},
+    {"id": "reset", "category": "cancel", "patterns": ["start over"], "requires": []},
+    {"id": "confirm", "category": "normal", "patterns": ["yes", "for sure", "definitely", "i will let you know", "thanks", "thank you", "sounds great", "totally"], "requires": []}
+  ],
+  "nodes": [
+    {
+      "id": "ask_rec",
+      "prompt": "ask_rec",
+      "clarifyPrompt": "clarify_rec",
+      "suggestions": [
+        {"en": "I watched an awesome thriller — the plot twist was crazy!", "pt": "Assisti a um suspense incrível — a reviravolta foi louca!"},
+        {"en": "Honestly, I've been binge-watching a comedy series!", "pt": "Sinceramente, tenho maratonado uma série de comédia!"}
+      ]
+    },
+    {
+      "id": "ask_hobby",
+      "prompt": "ask_hobby",
+      "clarifyPrompt": "clarify_hobby",
+      "suggestions": [
+        {"en": "In my free time I really enjoy running.", "pt": "No meu tempo livre curto muito correr."},
+        {"en": "Personally, I love cooking new recipes.", "pt": "Pessoalmente, amo cozinhar receitas novas."}
+      ]
+    },
+    {
+      "id": "ask_recharge",
+      "prompt": "ask_recharge",
+      "clarifyPrompt": "clarify_recharge",
+      "suggestions": [
+        {"en": "Honestly, homemade pasta and a good playlist!", "pt": "Sinceramente, massa caseira e uma boa playlist!"},
+        {"en": "I love a slow Sunday morning!", "pt": "Amo um domingo de manhã tranquilo!"}
+      ]
+    },
+    {
+      "id": "confirm_recs",
+      "prompt": "confirm_recs",
+      "clarifyPrompt": "clarify_confirm",
+      "suggestions": [
+        {"en": "Definitely, I'll let you know!", "pt": "Com certeza, eu te aviso!"},
+        {"en": "For sure, thanks Nina!", "pt": "Pode deixar, obrigado Nina!"}
+      ]
+    },
+    {"id": "finished", "terminal": true, "prompt": "goodbye"}
+  ],
+  "transitions": [
+    {"id": "t_greet", "from": ["ask_rec"], "intent": "greet", "priority": 60, "actions": [], "next": "stay", "reply": "greet_reply"},
+    {"id": "t_reset", "from": ["ask_rec", "ask_hobby", "ask_recharge", "confirm_recs"], "intent": "reset", "priority": 200, "actions": [{"op": "clear_fact", "key": "genre"}, {"op": "clear_fact", "key": "hobby"}, {"op": "clear_fact", "key": "recharge"}, {"op": "clear_fact", "key": "confirmed"}], "next": "ask_rec", "reply": "reset_reply"},
+    {"id": "t_rec", "from": ["ask_rec", "ask_hobby", "ask_recharge", "confirm_recs"], "intent": "recommend_show", "priority": 120, "actions": [{"op": "set_fact", "key": "genre", "entity": "genre"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_hobby", "from": ["ask_hobby", "ask_recharge", "confirm_recs"], "intent": "share_hobby", "priority": 115, "when": {"has_fact": "genre"}, "actions": [{"op": "set_fact", "key": "hobby", "entity": "hobby"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_recharge", "from": ["ask_recharge", "confirm_recs"], "intent": "share_recharge", "priority": 115, "when": {"has_fact": "hobby"}, "actions": [{"op": "set_fact", "key": "recharge", "entity": "recharge"}, {"op": "clear_fact", "key": "confirmed"}], "next": "next_missing"},
+    {"id": "t_help", "from": ["ask_rec", "ask_hobby", "ask_recharge", "confirm_recs"], "intent": "ask_help", "priority": 105, "actions": [], "next": "stay", "reply": "help_repeat", "alsoPromptCurrentNode": true},
+    {"id": "t_confirm", "from": ["confirm_recs"], "intent": "confirm", "priority": 120, "when": {"all": [{"has_fact": "genre"}, {"has_fact": "hobby"}, {"has_fact": "recharge"}]}, "actions": [{"op": "set_fact", "key": "confirmed", "value": true}], "next": "finished"}
+  ],
+  "nextMissing": [
+    {"fact": "genre", "node": "ask_rec"},
+    {"fact": "hobby", "node": "ask_hobby"},
+    {"fact": "recharge", "node": "ask_recharge"}
+  ],
+  "whenAllPresent": "confirm_recs",
+  "responses": {
+    "opening": [{"id": "a", "en": "I just finished my favorite show last night and now I have nothing to watch! Have you seen any good movies or series lately?", "pt": "Acabei de terminar minha série favorita ontem à noite e agora não tenho nada para assistir! Você viu algum filme ou série boa ultimamente?"}],
+    "ask_rec": [{"id": "a", "en": "What genre would you recommend — a thriller, comedy, sci-fi, or documentary?", "pt": "Que gênero você recomendaria — suspense (thriller), comédia, sci-fi ou documentário?"}],
+    "greet_reply": [{"id": "a", "en": "Hey! Tell me — have you watched any good series or movies lately?", "pt": "Oi! Me conta — assistiu a alguma série ou filme bom ultimamente?"}],
+    "ask_hobby": [{"id": "a", "en": "Adding that {genre} to my watchlist right now! Besides shows, what hobby helps you unwind?", "pt": "Já coloquei esse {genre} na minha lista! Além de séries, qual hobby ajuda você a relaxar?"}],
+    "ask_recharge": [{"id": "a", "en": "{hobby} sounds super relaxing! What's your favorite way to recharge on a weekend?", "pt": "{hobby} parece super relaxante! Qual é seu jeito favorito de recarregar no fim de semana?"}],
+    "confirm_recs": [{"id": "a", "en": "Nothing beats {recharge}! Will you text me if you find another great {genre}?", "pt": "Nada supera {recharge}! Você me avisa se encontrar outro ótimo {genre}?"}],
+    "reset_reply": [{"id": "a", "en": "Sure, let's restart our coffee chat! What have you been watching?", "pt": "Claro, vamos recomeçar o papo do café! O que você tem assistido?"}],
+    "help_repeat": [{"id": "a", "en": "Of course, repeating!", "pt": "Claro, repetindo!"}],
+    "goodbye": [{"id": "a", "en": "Awesome — I'm excited to check out a {genre} and hear more about your {hobby} soon!", "pt": "Demais — animada para ver um {genre} e saber mais sobre seu hobby de {hobby} em breve!"}],
+    "clarify_rec": [{"id": "a", "en": "Tell me a genre you recommend: thriller, comedy, sci-fi, or documentary.", "pt": "Diga um gênero que você recomenda: thriller, comedy, sci-fi ou documentary."}],
+    "clarify_hobby": [{"id": "a", "en": "Share a hobby like running, cooking, playing guitar, listening to podcasts, or reading.", "pt": "Conte um hobby como running, cooking, guitar, podcasts ou reading."}],
+    "clarify_recharge": [{"id": "a", "en": "How do you recharge: homemade pasta/playlist, slow Sunday morning, outdoors, or a quiet night?", "pt": "Como você recarrega: pasta/playlist, Sunday morning, outdoors ou quiet night?"}],
+    "clarify_confirm": [{"id": "a", "en": "Say \"Definitely\" or \"For sure\" to wrap up our chat.", "pt": "Diga \"Definitely\" ou \"For sure\" para encerrar."}],
+    "clarify_general": [{"id": "a", "en": "Oops, I zoned out for a second — could you say that again?", "pt": "Opa, me distraí por um segundo — pode repetir?"}]
+  },
+  "labels": {
+    "genre": {
+      "thriller": {"en": "thriller", "pt": "suspense"},
+      "comedy": {"en": "comedy", "pt": "comédia"},
+      "scifi": {"en": "sci-fi series", "pt": "série de ficção científica"},
+      "documentary": {"en": "documentary", "pt": "documentário"}
+    },
+    "hobby": {
+      "running": {"en": "running", "pt": "corrida"},
+      "cooking": {"en": "cooking", "pt": "cozinhar"},
+      "guitar": {"en": "playing guitar", "pt": "tocar violão"},
+      "podcasts": {"en": "listening to podcasts", "pt": "ouvir podcasts"},
+      "reading": {"en": "reading", "pt": "leitura"}
+    },
+    "recharge": {
+      "pasta_playlist": {"en": "homemade pasta and a good playlist", "pt": "massa caseira e boa playlist"},
+      "sunday_coffee": {"en": "a slow Sunday morning", "pt": "domingo de manhã tranquilo"},
+      "outdoors": {"en": "time outdoors", "pt": "tempo ao ar livre"},
+      "quiet_night": {"en": "a quiet night at home", "pt": "noite tranquila em casa"}
+    }
+  },
+  "missions": [
+    {"id": "rec", "titlePt": "Recomendar um gênero de filme ou série", "required": true, "when": {"has_fact": "genre"}},
+    {"id": "hobby", "titlePt": "Contar um hobby do tempo livre", "required": true, "when": {"has_fact": "hobby"}},
+    {"id": "recharge", "titlePt": "Dar sua opinião sobre como relaxar", "required": true, "when": {"has_fact": "recharge"}},
+    {"id": "confirm", "titlePt": "Encerrar combinando novas dicas", "required": true, "when": {"fact_equals": {"key": "confirmed", "value": true}}}
+  ],
+  "feedbackRuleIds": ["grammar.listen_to", "grammar.agree_be", "grammar.depend_on", "grammar.people_is"],
+  "targetVocabulary": ["thriller", "comedy", "binge-watch", "unwind", "recharge", "podcasts"]
+}

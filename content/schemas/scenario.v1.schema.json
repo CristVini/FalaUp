@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://falaup.local/schemas/scenario.v1.schema.json",
+  "title": "FalaUp Declarative Dialogue Scenario v1",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "id",
+    "version",
+    "titlePt",
+    "category",
+    "level",
+    "persona",
+    "initialNode",
+    "openingReply",
+    "fallbackReply",
+    "facts",
+    "entities",
+    "intents",
+    "nodes",
+    "transitions",
+    "responses",
+    "missions"
+  ],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "id": {"type": "string", "minLength": 1, "maxLength": 64},
+    "version": {"type": "integer", "minimum": 1},
+    "titlePt": {"type": "string", "minLength": 1},
+    "category": {"enum": ["travel", "work", "daily", "social"]},
+    "level": {"enum": ["A1_A2", "B1_B2", "C1"]},
+    "persona": {
+      "type": "object",
+      "required": ["id", "name", "rolePt"],
+      "properties": {
+        "id": {"type": "string"},
+        "name": {"type": "string"},
+        "rolePt": {"type": "string"},
+        "formality": {"type": "string"},
+        "preferredVariants": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "initialNode": {"type": "string"},
+    "openingReply": {"type": "string"},
+    "fallbackReply": {"type": "string"},
+    "facts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["type"],
+        "properties": {
+          "type": {"enum": ["enum", "boolean", "integer", "money_minor_units", "short_text"]},
+          "values": {"type": "array", "items": {"type": "string"}},
+          "min": {"type": "integer"},
+          "max": {"type": "integer"},
+          "currency": {"type": "string"},
+          "maxLength": {"type": "integer"}
+        }
+      }
+    },
+    "contextValues": {"type": "object"},
+    "entities": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "array",
+          "items": {"type": "string"},
+          "minItems": 1
+        }
+      }
+    },
+    "intents": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "patterns"],
+        "properties": {
+          "id": {"type": "string"},
+          "category": {"enum": ["normal", "greeting", "lateral_question", "help", "correction", "cancel"]},
+          "patterns": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+          "requires": {"type": "array", "items": {"type": "string"}},
+          "aux": {"type": "array", "items": {"type": "string"}},
+          "conflictsWith": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "prompt"],
+        "properties": {
+          "id": {"type": "string"},
+          "prompt": {"type": "string"},
+          "terminal": {"type": "boolean"},
+          "clarifyPrompt": {"type": "string"},
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["en", "pt"],
+              "properties": {
+                "en": {"type": "string"},
+                "pt": {"type": "string"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "transitions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "from", "next"],
+        "properties": {
+          "id": {"type": "string"},
+          "from": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+          "intent": {"type": "string"},
+          "auto": {"type": "boolean"},
+          "priority": {"type": "integer"},
+          "when": {"type": "object"},
+          "actions": {"type": "array", "items": {"type": "object"}},
+          "next": {"type": "string"},
+          "reply": {"type": "string"},
+          "alsoPromptCurrentNode": {"type": "boolean"}
+        }
+      }
+    },
+    "nextMissing": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["fact", "node"],
+        "properties": {
+          "fact": {"type": "string"},
+          "node": {"type": "string"}
+        }
+      }
+    },
+    "whenAllPresent": {"type": "string"},
+    "responses": {"type": "object"},
+    "labels": {"type": "object"},
+    "missions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "titlePt", "when"],
+        "properties": {
+          "id": {"type": "string"},
+          "titlePt": {"type": "string"},
+          "required": {"type": "boolean"},
+          "when": {"type": "object"}
+        }
+      }
+    },
+    "feedbackRuleIds": {"type": "array", "items": {"type": "string"}},
+    "targetVocabulary": {"type": "array", "items": {"type": "string"}}
+  }
+}

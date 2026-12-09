@@ -1,0 +1,732 @@
+{
+  "schemaVersion": 1,
+  "id": "daily_coffee_shop",
+  "version": 1,
+  "titlePt": "Pedido na cafeteria",
+  "category": "daily",
+  "level": "A1_A2",
+  "persona": {
+    "id": "leo",
+    "name": "Leo",
+    "rolePt": "Barista",
+    "formality": "friendly"
+  },
+  "initialNode": "ask_order",
+  "openingReply": "opening",
+  "fallbackReply": "clarify_general",
+  "contextValues": {
+    "priceSmall": {"amountMinor": 320, "currency": "GBP"},
+    "priceMedium": {"amountMinor": 380, "currency": "GBP"},
+    "priceLarge": {"amountMinor": 440, "currency": "GBP"}
+  },
+  "facts": {
+    "drink": {"type": "enum", "values": ["coffee", "latte", "tea", "cappuccino", "iced_latte", "espresso"]},
+    "size": {"type": "enum", "values": ["small", "medium", "large"]},
+    "milk": {"type": "enum", "values": ["oat", "almond", "whole", "skim", "soy", "none"]},
+    "pastry": {"type": "enum", "values": ["croissant", "muffin", "none"]},
+    "service": {"type": "enum", "values": ["here", "takeaway"]},
+    "payment": {"type": "enum", "values": ["card", "cash"]},
+    "quantity": {"type": "integer", "min": 1, "max": 6},
+    "confirmed": {"type": "boolean"}
+  },
+  "entities": {
+    "drink": {
+      "iced_latte": ["iced latte", "cold latte", "ice latte"],
+      "latte": ["latte", "caffe latte"],
+      "cappuccino": ["cappuccino"],
+      "espresso": ["espresso"],
+      "coffee": ["coffee", "black coffee", "americano", "drip coffee", "filter coffee"],
+      "tea": ["tea", "green tea", "black tea", "iced tea", "herbal tea"]
+    },
+    "size": {
+      "small": ["small", "short", "little"],
+      "medium": ["medium", "regular", "grande"],
+      "large": ["large", "big", "venti", "tall"]
+    },
+    "milk": {
+      "none": ["no milk", "without milk", "dairy free", "black no milk", "skip the milk"],
+      "oat": ["oat milk", "oat"],
+      "almond": ["almond milk", "almond"],
+      "soy": ["soy milk", "soya milk", "soy"],
+      "whole": ["whole milk", "regular milk", "full milk"],
+      "skim": ["skim milk", "skimmed milk", "low fat milk"]
+    },
+    "pastry": {
+      "croissant": ["croissant", "warm croissant"],
+      "muffin": ["muffin", "blueberry muffin"],
+      "none": ["no food", "no pastry", "nothing to eat"]
+    },
+    "service": {
+      "here": ["for here", "to stay", "eat in", "drink it here", "have it here", "staying here", "sit here", "in here", "here"],
+      "takeaway": ["to go", "takeaway", "take away", "take out", "takeout"]
+    },
+    "payment": {
+      "card": ["by card", "with card", "credit card", "debit card", "apple pay", "tap my card", "contactless", "card", "tap"],
+      "cash": ["in cash", "with cash", "by cash", "cash", "bills"]
+    }
+  },
+  "intents": [
+    {
+      "id": "greet",
+      "category": "greeting",
+      "patterns": [
+        "hi",
+        "hello",
+        "hey",
+        "hey there",
+        "hi there",
+        "good morning",
+        "good afternoon",
+        "good evening",
+        "morning"
+      ],
+      "requires": []
+    },
+    {
+      "id": "order_drink",
+      "category": "normal",
+      "patterns": [
+        "i would like {drink}",
+        "i would like a {drink}",
+        "i would like an {drink}",
+        "i would like one {drink}",
+        "i would like {quantity} {drink}",
+        "i would like {size} {drink}",
+        "i would like a {size} {drink}",
+        "i would like an {size} {drink}",
+        "i would like {quantity} {size} {drink}",
+        "i would like a {size} {drink} with {milk}",
+        "i would like a {drink} with {milk}",
+        "i would like a {size} {drink} {service}",
+        "i would like a {drink} {service}",
+        "can i get {drink}",
+        "can i get a {drink}",
+        "can i get an {drink}",
+        "can i get a {size} {drink}",
+        "can i get {quantity} {size} {drink}",
+        "can i get a {size} {drink} with {milk}",
+        "can i get a {drink} with {milk}",
+        "can i have a {drink}",
+        "can i have a {size} {drink}",
+        "can i have an {drink}",
+        "could i get a {drink}",
+        "could i get a {size} {drink}",
+        "could i have a {drink}",
+        "could i have a {size} {drink}",
+        "may i have a {drink}",
+        "may i have a {size} {drink}",
+        "i will have a {drink}",
+        "i will have an {drink}",
+        "i will have a {size} {drink}",
+        "i will take a {drink}",
+        "i will take an {drink}",
+        "i will take a {size} {drink}",
+        "i want {drink}",
+        "i want a {drink}",
+        "i want an {drink}",
+        "i want a {size} {drink}",
+        "i want {quantity} {size} {drink}",
+        "give me a {drink}",
+        "give me a {size} {drink}",
+        "a {size} {drink}",
+        "an {size} {drink}",
+        "one {size} {drink}",
+        "{quantity} {size} {drink}",
+        "a {drink}",
+        "an {drink}",
+        "one {drink}",
+        "{drink} please",
+        "{size} {drink} please",
+        "{size} {drink}",
+        "{drink}",
+        "a {drink} with {milk}",
+        "a {size} {drink} with {milk}",
+        "i would like to order a {drink}",
+        "i would like to order a {size} {drink}",
+        "make it a {drink}",
+        "make it a {size} {drink}",
+        "change it to a {drink}",
+        "switch to a {drink}"
+      ],
+      "requires": ["drink"],
+      "aux": ["please", "like", "order", "cup"]
+    },
+    {
+      "id": "set_size",
+      "category": "correction",
+      "patterns": [
+        "{size}",
+        "{size} please",
+        "a {size}",
+        "a {size} one",
+        "make it {size}",
+        "make it a {size}",
+        "actually make it {size}",
+        "actually a {size}",
+        "change the size to {size}",
+        "change it to {size}",
+        "i would like {size}",
+        "i want {size}",
+        "i will take {size}",
+        "can you make it {size}",
+        "could you make it {size}",
+        "let us go with {size}",
+        "{size} instead"
+      ],
+      "requires": ["size"],
+      "aux": ["size", "please", "instead", "make"]
+    },
+    {
+      "id": "set_milk",
+      "category": "normal",
+      "patterns": [
+        "{milk}",
+        "{milk} please",
+        "with {milk}",
+        "add {milk}",
+        "make it with {milk}",
+        "can i get {milk}",
+        "i would like {milk}",
+        "use {milk}"
+      ],
+      "requires": ["milk"],
+      "aux": ["milk", "please", "dairy"]
+    },
+    {
+      "id": "set_service",
+      "category": "normal",
+      "patterns": [
+        "{service}",
+        "{service} please",
+        "it is {service}",
+        "make it {service}",
+        "i will have it {service}",
+        "i will drink it here",
+        "i would like it {service}",
+        "just a {pastry} and make it {service}",
+        "{pastry} and {service}",
+        "{pastry} and it is {service}"
+      ],
+      "requires": ["service"],
+      "aux": ["please", "cup", "bag"]
+    },
+    {
+      "id": "set_payment",
+      "category": "normal",
+      "patterns": [
+        "{payment}",
+        "{payment} please",
+        "i will pay {payment}",
+        "i pay {payment}",
+        "i would like to pay {payment}",
+        "can i pay {payment}",
+        "could i pay {payment}",
+        "can i {payment}",
+        "pay {payment}",
+        "just tapped my card",
+        "i just tapped my card",
+        "i am paying {payment}"
+      ],
+      "requires": ["payment"],
+      "aux": ["pay", "paying", "tap", "please"]
+    },
+    {
+      "id": "ask_price",
+      "category": "lateral_question",
+      "patterns": [
+        "how much is it",
+        "how much is that",
+        "how much does it cost",
+        "how much",
+        "what is the price",
+        "what is the total",
+        "how much do i owe you",
+        "how much is a {size} {drink}",
+        "how much is a {drink}"
+      ],
+      "requires": [],
+      "aux": ["price", "cost", "total", "much"]
+    },
+    {
+      "id": "ask_menu",
+      "category": "lateral_question",
+      "patterns": [
+        "what do you have",
+        "what drinks do you have",
+        "what is on the menu",
+        "do you have oat milk",
+        "what milk options do you have",
+        "what sizes do you have"
+      ],
+      "requires": []
+    },
+    {
+      "id": "cancel_order",
+      "category": "cancel",
+      "patterns": [
+        "cancel my order",
+        "cancel the order",
+        "cancel order",
+        "cancel it",
+        "i do not want it anymore",
+        "never mind cancel",
+        "never mind",
+        "forget my order",
+        "start over",
+        "clear my order"
+      ],
+      "requires": []
+    },
+    {
+      "id": "request_change",
+      "category": "correction",
+      "patterns": [
+        "can i change my order",
+        "i want to change my order",
+        "i would like to change my order",
+        "change my order",
+        "actually no",
+        "no that is wrong",
+        "no wait",
+        "not right"
+      ],
+      "requires": []
+    },
+    {
+      "id": "ask_help",
+      "category": "help",
+      "patterns": [
+        "could you repeat that",
+        "can you repeat that",
+        "repeat please",
+        "say that again",
+        "i do not understand",
+        "sorry what",
+        "pardon",
+        "help me",
+        "help"
+      ],
+      "requires": []
+    },
+    {
+      "id": "confirm",
+      "category": "normal",
+      "patterns": [
+        "yes",
+        "yeah",
+        "yep",
+        "yes please",
+        "yes that is right",
+        "yes that is correct",
+        "that is right",
+        "that is correct",
+        "correct",
+        "right",
+        "sounds good",
+        "perfect",
+        "all good",
+        "that will be all",
+        "that is everything",
+        "yes looks good"
+      ],
+      "requires": []
+    }
+  ],
+  "nodes": [
+    {
+      "id": "ask_order",
+      "prompt": "ask_order_prompt",
+      "clarifyPrompt": "clarify_order",
+      "suggestions": [
+        {"en": "Hi! I'd like a medium latte with oat milk, please.", "pt": "Oi! Gostaria de um latte médio com leite de aveia, por favor."},
+        {"en": "Can I get a large coffee to go?", "pt": "Pode ser um café grande para viagem?"},
+        {"en": "I'd like a small tea, please.", "pt": "Gostaria de um chá pequeno, por favor."}
+      ]
+    },
+    {
+      "id": "ask_size",
+      "prompt": "ask_size",
+      "clarifyPrompt": "clarify_size",
+      "suggestions": [
+        {"en": "Medium, please.", "pt": "Médio, por favor."},
+        {"en": "Make it large, please.", "pt": "Pode ser grande, por favor."},
+        {"en": "Small, and how much is it?", "pt": "Pequeno, e quanto custa?"}
+      ]
+    },
+    {
+      "id": "ask_service",
+      "prompt": "ask_service",
+      "clarifyPrompt": "clarify_service",
+      "suggestions": [
+        {"en": "To go, please.", "pt": "Para viagem, por favor."},
+        {"en": "For here, thanks!", "pt": "Para tomar aqui, obrigado!"},
+        {"en": "Actually, make it small.", "pt": "Na verdade, faça pequeno."}
+      ]
+    },
+    {
+      "id": "ask_payment",
+      "prompt": "ask_payment",
+      "clarifyPrompt": "clarify_payment",
+      "suggestions": [
+        {"en": "By card, please.", "pt": "No cartão, por favor."},
+        {"en": "I'll pay in cash.", "pt": "Vou pagar em dinheiro."},
+        {"en": "How much is it?", "pt": "Quanto custa?"}
+      ]
+    },
+    {
+      "id": "confirm_order",
+      "prompt": "confirm_order",
+      "clarifyPrompt": "clarify_confirm",
+      "suggestions": [
+        {"en": "Yes, that's right!", "pt": "Sim, está certo!"},
+        {"en": "Actually, make it small.", "pt": "Na verdade, mude para pequeno."},
+        {"en": "Cancel my order.", "pt": "Cancelar meu pedido."}
+      ]
+    },
+    {
+      "id": "finished",
+      "terminal": true,
+      "prompt": "goodbye"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t_greet_start",
+      "from": ["ask_order"],
+      "intent": "greet",
+      "priority": 60,
+      "actions": [],
+      "next": "stay",
+      "reply": "greet_reply"
+    },
+    {
+      "id": "t_cancel_any",
+      "from": ["ask_order", "ask_size", "ask_service", "ask_payment", "confirm_order"],
+      "intent": "cancel_order",
+      "priority": 200,
+      "actions": [
+        {"op": "clear_fact", "key": "drink"},
+        {"op": "clear_fact", "key": "size"},
+        {"op": "clear_fact", "key": "milk"},
+        {"op": "clear_fact", "key": "pastry"},
+        {"op": "clear_fact", "key": "service"},
+        {"op": "clear_fact", "key": "payment"},
+        {"op": "clear_fact", "key": "quantity"},
+        {"op": "clear_fact", "key": "confirmed"}
+      ],
+      "next": "ask_order",
+      "reply": "order_cancelled"
+    },
+    {
+      "id": "t_order_drink",
+      "from": ["ask_order", "ask_size", "ask_service", "ask_payment", "confirm_order"],
+      "intent": "order_drink",
+      "priority": 120,
+      "actions": [
+        {"op": "clear_fact", "key": "confirmed"},
+        {"op": "clear_fact", "key": "size"},
+        {"op": "set_fact", "key": "drink", "entity": "drink"},
+        {"op": "set_fact", "key": "size", "entity": "size", "optional": true},
+        {"op": "set_fact", "key": "milk", "entity": "milk", "optional": true},
+        {"op": "set_fact", "key": "pastry", "entity": "pastry", "optional": true},
+        {"op": "set_fact", "key": "service", "entity": "service", "optional": true},
+        {"op": "set_fact", "key": "payment", "entity": "payment", "optional": true},
+        {"op": "set_fact", "key": "quantity", "entity": "quantity", "optional": true}
+      ],
+      "next": "next_missing"
+    },
+    {
+      "id": "t_set_size",
+      "from": ["ask_size", "ask_service", "ask_payment", "confirm_order"],
+      "intent": "set_size",
+      "priority": 115,
+      "when": {"has_fact": "drink"},
+      "actions": [
+        {"op": "set_fact", "key": "size", "entity": "size"},
+        {"op": "set_fact", "key": "milk", "entity": "milk", "optional": true},
+        {"op": "set_fact", "key": "service", "entity": "service", "optional": true},
+        {"op": "clear_fact", "key": "confirmed"}
+      ],
+      "next": "next_missing"
+    },
+    {
+      "id": "t_set_milk",
+      "from": ["ask_size", "ask_service", "ask_payment", "confirm_order"],
+      "intent": "set_milk",
+      "priority": 110,
+      "when": {"has_fact": "drink"},
+      "actions": [
+        {"op": "set_fact", "key": "milk", "entity": "milk"},
+        {"op": "clear_fact", "key": "confirmed"}
+      ],
+      "next": "stay",
+      "reply": "milk_updated",
+      "alsoPromptCurrentNode": true
+    },
+    {
+      "id": "t_set_milk_before_drink",
+      "from": ["ask_order"],
+      "intent": "set_milk",
+      "priority": 90,
+      "actions": [
+        {"op": "set_fact", "key": "milk", "entity": "milk"}
+      ],
+      "next": "ask_order",
+      "reply": "milk_need_drink"
+    },
+    {
+      "id": "t_set_service",
+      "from": ["ask_size", "ask_service", "ask_payment", "confirm_order"],
+      "intent": "set_service",
+      "priority": 110,
+      "when": {"has_fact": "drink"},
+      "actions": [
+        {"op": "set_fact", "key": "service", "entity": "service"},
+        {"op": "set_fact", "key": "pastry", "entity": "pastry", "optional": true},
+        {"op": "clear_fact", "key": "confirmed"}
+      ],
+      "next": "next_missing"
+    },
+    {
+      "id": "t_set_payment",
+      "from": ["ask_size", "ask_service", "ask_payment", "confirm_order"],
+      "intent": "set_payment",
+      "priority": 110,
+      "when": {"has_fact": "drink"},
+      "actions": [
+        {"op": "set_fact", "key": "payment", "entity": "payment"},
+        {"op": "clear_fact", "key": "confirmed"}
+      ],
+      "next": "next_missing"
+    },
+    {
+      "id": "t_request_change",
+      "from": ["ask_size", "ask_service", "ask_payment", "confirm_order"],
+      "intent": "request_change",
+      "priority": 110,
+      "actions": [
+        {"op": "clear_fact", "key": "confirmed"}
+      ],
+      "next": "stay",
+      "reply": "ask_what_to_change"
+    },
+    {
+      "id": "t_ask_price",
+      "from": ["ask_order", "ask_size", "ask_service", "ask_payment", "confirm_order"],
+      "intent": "ask_price",
+      "priority": 100,
+      "actions": [],
+      "next": "stay",
+      "reply": "price_info",
+      "alsoPromptCurrentNode": true
+    },
+    {
+      "id": "t_ask_menu",
+      "from": ["ask_order", "ask_size", "ask_service", "ask_payment", "confirm_order"],
+      "intent": "ask_menu",
+      "priority": 95,
+      "actions": [],
+      "next": "stay",
+      "reply": "menu_info",
+      "alsoPromptCurrentNode": true
+    },
+    {
+      "id": "t_ask_help",
+      "from": ["ask_order", "ask_size", "ask_service", "ask_payment", "confirm_order"],
+      "intent": "ask_help",
+      "priority": 105,
+      "actions": [],
+      "next": "stay",
+      "reply": "help_repeat",
+      "alsoPromptCurrentNode": true
+    },
+    {
+      "id": "t_confirm",
+      "from": ["confirm_order"],
+      "intent": "confirm",
+      "priority": 120,
+      "when": {
+        "all": [
+          {"has_fact": "drink"},
+          {"has_fact": "size"},
+          {"has_fact": "service"},
+          {"has_fact": "payment"}
+        ]
+      },
+      "actions": [
+        {"op": "set_fact", "key": "confirmed", "value": true}
+      ],
+      "next": "finished"
+    }
+  ],
+  "nextMissing": [
+    {"fact": "drink", "node": "ask_order"},
+    {"fact": "size", "node": "ask_size"},
+    {"fact": "service", "node": "ask_service"},
+    {"fact": "payment", "node": "ask_payment"}
+  ],
+  "whenAllPresent": "confirm_order",
+  "responses": {
+    "opening": [
+      {"id": "a", "en": "Good morning! What can I get started for you today?", "pt": "Bom dia! O que posso preparar para você hoje?"},
+      {"id": "b", "en": "Hey, good morning! Welcome in. What can I get for you?", "pt": "Ei, bom dia! Seja bem-vindo. O que posso trazer para você?"}
+    ],
+    "ask_order_prompt": [
+      {"id": "a", "en": "What drink would you like to order? We have coffee, latte, iced latte, cappuccino, espresso, and tea.", "pt": "Qual bebida você gostaria de pedir? Temos café, latte, latte gelado, cappuccino, espresso e chá."}
+    ],
+    "greet_reply": [
+      {"id": "a", "en": "Hello! Great to see you. What drink can I get for you today?", "pt": "Olá! Que bom ver você. Qual bebida posso preparar hoje?"},
+      {"id": "b", "en": "Hi there! What would you like to drink today?", "pt": "Oi! O que você gostaria de beber hoje?"}
+    ],
+    "ask_size": [
+      {"id": "a", "en": "Sure! One {drink}. What size would you like — small, medium, or large?", "pt": "Claro! Um {drink}. Qual tamanho você gostaria — pequeno, médio ou grande?"},
+      {"id": "b", "en": "Got it, {drink}! Would you like that small, medium, or large?", "pt": "Anotado, {drink}! Vai querer pequeno, médio ou grande?"}
+    ],
+    "ask_service": [
+      {"id": "a", "en": "Great, a {size} {drink}. Is that for here or to go?", "pt": "Ótimo, um {drink} {size}. É para consumir aqui ou para viagem?"},
+      {"id": "b", "en": "Of course — a {size} {drink}. Will you have it here or to go?", "pt": "Com certeza — um {drink} {size}. Vai tomar aqui ou levar?"}
+    ],
+    "ask_payment": [
+      {"id": "a", "en": "A {size} {drink} {service}. How would you like to pay — cash or card?", "pt": "Um {drink} {size} {service}. Como você prefere pagar — dinheiro ou cartão?"},
+      {"id": "b", "en": "Perfect, {size} {drink}, {service}. Cash or card today?", "pt": "Perfeito, {drink} {size}, {service}. Dinheiro ou cartão hoje?"}
+    ],
+    "confirm_order": [
+      {
+        "id": "with_milk",
+        "when": {"has_fact": "milk"},
+        "en": "Let me confirm: a {size} {drink} ({milk}), {service}, paid {payment}. Is that right?",
+        "pt": "Deixa eu confirmar: {drink} {size} ({milk}), {service}, pagamento {payment}. Está certo?"
+      },
+      {
+        "id": "basic_a",
+        "en": "A {size} {drink}, {service}, paid {payment}. Is that right?",
+        "pt": "Um {drink} {size}, {service}, pagamento {payment}. Está correto?"
+      },
+      {
+        "id": "basic_b",
+        "en": "Just to confirm: one {size} {drink} ({service}), paying {payment}. All good?",
+        "pt": "Só para confirmar: um {drink} {size} ({service}), pagando {payment}. Tudo certo?"
+      }
+    ],
+    "milk_updated": [
+      {"id": "a", "en": "Got it — {milk} noted for your {drink}!", "pt": "Anotado — {milk} para o seu {drink}!"}
+    ],
+    "milk_need_drink": [
+      {"id": "a", "en": "Sure, {milk}! Which drink would you like?", "pt": "Claro, {milk}! Qual bebida você gostaria?"}
+    ],
+    "price_info": [
+      {
+        "id": "small",
+        "when": {"all": [{"has_fact": "drink"}, {"fact_equals": {"key": "size", "value": "small"}}]},
+        "en": "A small {drink} is {priceSmall}.",
+        "pt": "Um {drink} pequeno custa {priceSmall}."
+      },
+      {
+        "id": "medium",
+        "when": {"all": [{"has_fact": "drink"}, {"fact_equals": {"key": "size", "value": "medium"}}]},
+        "en": "A medium {drink} is {priceMedium}.",
+        "pt": "Um {drink} médio custa {priceMedium}."
+      },
+      {
+        "id": "large",
+        "when": {"all": [{"has_fact": "drink"}, {"fact_equals": {"key": "size", "value": "large"}}]},
+        "en": "A large {drink} is {priceLarge}.",
+        "pt": "Um {drink} grande custa {priceLarge}."
+      },
+      {
+        "id": "general",
+        "en": "Small is {priceSmall}, medium is {priceMedium}, and large is {priceLarge}.",
+        "pt": "O pequeno custa {priceSmall}, o médio {priceMedium} e o grande {priceLarge}."
+      }
+    ],
+    "menu_info": [
+      {"id": "a", "en": "We serve coffee, latte, iced latte, cappuccino, espresso, and tea. Milk options are oat, almond, soy, whole, skim, or no milk.", "pt": "Servimos café, latte, latte gelado, cappuccino, espresso e chá. Opções de leite: aveia, amêndoa, soja, integral, desnatado ou sem leite."}
+    ],
+    "order_cancelled": [
+      {"id": "a", "en": "No problem, I cancelled your order. Would you like to order something else?", "pt": "Sem problema, cancelei seu pedido. Gostaria de pedir outra coisa?"}
+    ],
+    "ask_what_to_change": [
+      {"id": "a", "en": "Of course! Tell me the new drink, size, milk, service, or payment method you'd prefer.", "pt": "Claro! Me diga a nova bebida, tamanho, leite, tipo de serviço ou forma de pagamento."}
+    ],
+    "help_repeat": [
+      {"id": "a", "en": "No worries! Let me repeat that slowly.", "pt": "Sem problemas! Vou repetir com calma."}
+    ],
+    "goodbye": [
+      {"id": "a", "en": "Perfect! Your {size} {drink} will be right at the end of the bar. Thanks for stopping by!", "pt": "Perfeito! Seu {drink} {size} já vai sair ali no balcão. Obrigado por passar aqui!"},
+      {"id": "b", "en": "Awesome, all confirmed! Thanks so much and enjoy your {drink}!", "pt": "Ótimo, tudo confirmado! Muito obrigado e aproveite seu {drink}!"}
+    ],
+    "clarify_order": [
+      {"id": "a", "en": "Sorry, I didn't catch your drink. Could you tell me if you'd like coffee, latte, iced latte, cappuccino, espresso, or tea?", "pt": "Desculpe, não entendi a bebida. Pode dizer se gostaria de café, latte, latte gelado, cappuccino, espresso ou chá?"}
+    ],
+    "clarify_size": [
+      {"id": "a", "en": "Sorry, which size would you like: small, medium, or large?", "pt": "Desculpe, qual tamanho você prefere: pequeno (small), médio (medium) ou grande (large)?"}
+    ],
+    "clarify_service": [
+      {"id": "a", "en": "Sorry, I didn't catch that — will your drink be for here or to go?", "pt": "Desculpe, não entendi — sua bebida é para tomar aqui (for here) ou para levar (to go)?"}
+    ],
+    "clarify_payment": [
+      {"id": "a", "en": "Sorry, how would you like to pay — by card or in cash?", "pt": "Desculpe, como gostaria de pagar — no cartão (by card) ou em dinheiro (in cash)?"}
+    ],
+    "clarify_confirm": [
+      {"id": "a", "en": "Is your order correct? You can say \"Yes, that's right\", change something, or say \"Cancel my order\".", "pt": "Seu pedido está certo? Você pode dizer \"Yes, that's right\", alterar algum item ou dizer \"Cancel my order\"."}
+    ],
+    "clarify_general": [
+      {"id": "a", "en": "Sorry, I didn't understand that. Could you say it in another way?", "pt": "Desculpe, não entendi. Poderia dizer de outra forma?"}
+    ]
+  },
+  "labels": {
+    "drink": {
+      "coffee": {"en": "coffee", "pt": "café"},
+      "latte": {"en": "latte", "pt": "latte"},
+      "iced_latte": {"en": "iced latte", "pt": "latte gelado"},
+      "cappuccino": {"en": "cappuccino", "pt": "cappuccino"},
+      "espresso": {"en": "espresso", "pt": "espresso"},
+      "tea": {"en": "tea", "pt": "chá"}
+    },
+    "size": {
+      "small": {"en": "small", "pt": "pequeno"},
+      "medium": {"en": "medium", "pt": "médio"},
+      "large": {"en": "large", "pt": "grande"}
+    },
+    "milk": {
+      "oat": {"en": "with oat milk", "pt": "com leite de aveia"},
+      "almond": {"en": "with almond milk", "pt": "com leite de amêndoa"},
+      "soy": {"en": "with soy milk", "pt": "com leite de soja"},
+      "whole": {"en": "with whole milk", "pt": "com leite integral"},
+      "skim": {"en": "with skim milk", "pt": "com leite desnatado"},
+      "none": {"en": "no milk", "pt": "sem leite"}
+    },
+    "service": {
+      "here": {"en": "for here", "pt": "para consumir aqui"},
+      "takeaway": {"en": "to go", "pt": "para viagem"}
+    },
+    "payment": {
+      "card": {"en": "by card", "pt": "no cartão"},
+      "cash": {"en": "in cash", "pt": "em dinheiro"}
+    },
+    "pastry": {
+      "croissant": {"en": "croissant", "pt": "croissant"},
+      "muffin": {"en": "muffin", "pt": "muffin"},
+      "none": {"en": "no food", "pt": "sem comida"}
+    }
+  },
+  "missions": [
+    {"id": "order", "titlePt": "Pedir uma bebida", "required": true, "when": {"has_fact": "drink"}},
+    {"id": "size", "titlePt": "Escolher o tamanho", "required": true, "when": {"has_fact": "size"}},
+    {"id": "service", "titlePt": "Dizer se é para aqui ou viagem", "required": true, "when": {"has_fact": "service"}},
+    {"id": "payment", "titlePt": "Informar forma de pagamento", "required": true, "when": {"has_fact": "payment"}},
+    {"id": "confirm", "titlePt": "Confirmar o pedido", "required": true, "when": {"fact_equals": {"key": "confirmed", "value": true}}}
+  ],
+  "feedbackRuleIds": [
+    "grammar.agree_be",
+    "grammar.depend_on",
+    "grammar.information_uncountable",
+    "grammar.need_to_verb",
+    "grammar.explain_me",
+    "grammar.make_question",
+    "style.polite_order"
+  ],
+  "targetVocabulary": [
+    "latte", "coffee", "tea", "cappuccino", "oat milk", "for here", "to go", "by card", "in cash"
+  ]
+}

@@ -51,181 +51,158 @@ val JetBrainsMonoFontFamily = FontFamily(
     Font(R.font.jetbrains_mono, FontWeight.Bold)
 )
 
+/**
+ * Single modular typography scale shared across all three universes (1. One scale / 3. 3 sizes max).
+ * Every line-height snaps cleanly to the 8dp baseline grid (16 / 24 / 32 / 40sp):
+ * - Meta / labels / captions: 12.sp (lineHeight 16.sp)
+ * - Body / controls / card titles: 16.sp (lineHeight 24.sp) — differentiated by weight and color
+ * - Screen & section headings: 24.sp (lineHeight 32.sp)
+ * - Single hero metric (displaySmall, never paired with 24.sp on the same screen): 32.sp (40.sp)
+ */
+object FalaUpTypeScale {
+    val MetaSize = 12.sp
+    val MetaLineHeight = 16.sp
+
+    val BodySize = 16.sp
+    val BodyLineHeight = 24.sp
+
+    val HeadingSize = 24.sp
+    val HeadingLineHeight = 32.sp
+
+    val HeroMetricSize = 32.sp
+    val HeroMetricLineHeight = 40.sp
+}
+
 private val BaseBodyTypography = Typography(
     titleMedium = TextStyle(
         fontFamily = PlusJakartaFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 16.sp,
-        lineHeight = 22.sp
+        fontSize = FalaUpTypeScale.BodySize,
+        lineHeight = FalaUpTypeScale.BodyLineHeight
     ),
     titleSmall = TextStyle(
         fontFamily = PlusJakartaFontFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
-        lineHeight = 20.sp
+        fontSize = FalaUpTypeScale.BodySize,
+        lineHeight = FalaUpTypeScale.BodyLineHeight
     ),
     bodyLarge = TextStyle(
         fontFamily = PlusJakartaFontFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 23.sp
+        fontSize = FalaUpTypeScale.BodySize,
+        lineHeight = FalaUpTypeScale.BodyLineHeight
     ),
     bodyMedium = TextStyle(
         fontFamily = PlusJakartaFontFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 20.sp
+        fontSize = FalaUpTypeScale.BodySize,
+        lineHeight = FalaUpTypeScale.BodyLineHeight
     ),
     bodySmall = TextStyle(
         fontFamily = PlusJakartaFontFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 17.sp
+        fontSize = FalaUpTypeScale.MetaSize,
+        lineHeight = FalaUpTypeScale.MetaLineHeight
     ),
     labelLarge = TextStyle(
         fontFamily = PlusJakartaFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 14.sp,
-        lineHeight = 18.sp,
+        fontSize = FalaUpTypeScale.BodySize,
+        lineHeight = FalaUpTypeScale.BodyLineHeight,
         letterSpacing = 0.1.sp
     ),
     labelMedium = TextStyle(
         fontFamily = PlusJakartaFontFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
+        fontSize = FalaUpTypeScale.MetaSize,
+        lineHeight = FalaUpTypeScale.MetaLineHeight,
         letterSpacing = 0.2.sp
     ),
     labelSmall = TextStyle(
         fontFamily = PlusJakartaFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
+        fontSize = FalaUpTypeScale.MetaSize,
+        lineHeight = FalaUpTypeScale.MetaLineHeight,
         letterSpacing = 0.4.sp
     )
 )
 
 fun buildTypography(universe: AppUniverse): Typography = when (universe) {
-    AppUniverse.HEROES -> BaseBodyTypography.copy(
-        displaySmall = TextStyle(
+    AppUniverse.HEROES -> {
+        val displayHeading = TextStyle(
             fontFamily = BangersFontFamily,
             fontWeight = FontWeight.Normal,
-            fontSize = 38.sp,
-            lineHeight = 42.sp,
-            letterSpacing = 1.4.sp
-        ),
-        headlineLarge = TextStyle(
-            fontFamily = BangersFontFamily,
-            fontWeight = FontWeight.Normal,
-            fontSize = 32.sp,
-            lineHeight = 36.sp,
-            letterSpacing = 1.2.sp
-        ),
-        headlineMedium = TextStyle(
-            fontFamily = BangersFontFamily,
-            fontWeight = FontWeight.Normal,
-            fontSize = 27.sp,
-            lineHeight = 31.sp,
+            fontSize = FalaUpTypeScale.HeadingSize,
+            lineHeight = FalaUpTypeScale.HeadingLineHeight,
             letterSpacing = 1.0.sp
-        ),
-        headlineSmall = TextStyle(
-            fontFamily = BangersFontFamily,
-            fontWeight = FontWeight.Normal,
-            fontSize = 23.sp,
-            lineHeight = 27.sp,
-            letterSpacing = 0.9.sp
-        ),
-        titleLarge = TextStyle(
-            fontFamily = BangersFontFamily,
-            fontWeight = FontWeight.Normal,
-            fontSize = 21.sp,
-            lineHeight = 25.sp,
-            letterSpacing = 0.8.sp
         )
-    )
+        BaseBodyTypography.copy(
+            displaySmall = TextStyle(
+                fontFamily = BangersFontFamily,
+                fontWeight = FontWeight.Normal,
+                fontSize = FalaUpTypeScale.HeroMetricSize,
+                lineHeight = FalaUpTypeScale.HeroMetricLineHeight,
+                letterSpacing = 1.2.sp
+            ),
+            headlineLarge = displayHeading,
+            headlineMedium = displayHeading,
+            headlineSmall = displayHeading,
+            titleLarge = displayHeading
+        )
+    }
 
-    AppUniverse.RPG -> BaseBodyTypography.copy(
-        displaySmall = TextStyle(
+    AppUniverse.RPG -> {
+        val displayHeading = TextStyle(
             fontFamily = CinzelFontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 32.sp,
-            lineHeight = 38.sp,
-            letterSpacing = 0.8.sp
-        ),
-        headlineLarge = TextStyle(
-            fontFamily = CinzelFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 26.sp,
-            lineHeight = 32.sp,
-            letterSpacing = 0.6.sp
-        ),
-        headlineMedium = TextStyle(
-            fontFamily = CinzelFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 22.sp,
-            lineHeight = 28.sp,
+            fontSize = FalaUpTypeScale.HeadingSize,
+            lineHeight = FalaUpTypeScale.HeadingLineHeight,
             letterSpacing = 0.5.sp
-        ),
-        headlineSmall = TextStyle(
-            fontFamily = CinzelFontFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 19.sp,
-            lineHeight = 25.sp,
-            letterSpacing = 0.4.sp
-        ),
-        titleLarge = TextStyle(
-            fontFamily = CinzelFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 17.sp,
-            lineHeight = 23.sp,
-            letterSpacing = 0.4.sp
         )
-    )
+        BaseBodyTypography.copy(
+            displaySmall = TextStyle(
+                fontFamily = CinzelFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = FalaUpTypeScale.HeroMetricSize,
+                lineHeight = FalaUpTypeScale.HeroMetricLineHeight,
+                letterSpacing = 0.6.sp
+            ),
+            headlineLarge = displayHeading,
+            headlineMedium = displayHeading,
+            headlineSmall = displayHeading.copy(fontWeight = FontWeight.SemiBold),
+            titleLarge = displayHeading
+        )
+    }
 
-    AppUniverse.SPACE -> BaseBodyTypography.copy(
-        displaySmall = TextStyle(
+    AppUniverse.SPACE -> {
+        val displayHeading = TextStyle(
             fontFamily = SpaceGroteskFontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 33.sp,
-            lineHeight = 38.sp,
-            letterSpacing = (-0.5).sp
-        ),
-        headlineLarge = TextStyle(
-            fontFamily = SpaceGroteskFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 27.sp,
-            lineHeight = 32.sp,
-            letterSpacing = (-0.4).sp
-        ),
-        headlineMedium = TextStyle(
-            fontFamily = SpaceGroteskFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 22.sp,
-            lineHeight = 28.sp,
+            fontSize = FalaUpTypeScale.HeadingSize,
+            lineHeight = FalaUpTypeScale.HeadingLineHeight,
             letterSpacing = (-0.2).sp
-        ),
-        headlineSmall = TextStyle(
-            fontFamily = SpaceGroteskFontFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 19.sp,
-            lineHeight = 25.sp,
-            letterSpacing = (-0.1).sp
-        ),
-        titleLarge = TextStyle(
-            fontFamily = SpaceGroteskFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 18.sp,
-            lineHeight = 23.sp,
-            letterSpacing = 0.sp
-        ),
-        labelSmall = TextStyle(
-            fontFamily = JetBrainsMonoFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 10.5.sp,
-            lineHeight = 14.sp,
-            letterSpacing = 0.6.sp
         )
-    )
+        BaseBodyTypography.copy(
+            displaySmall = TextStyle(
+                fontFamily = SpaceGroteskFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = FalaUpTypeScale.HeroMetricSize,
+                lineHeight = FalaUpTypeScale.HeroMetricLineHeight,
+                letterSpacing = (-0.4).sp
+            ),
+            headlineLarge = displayHeading,
+            headlineMedium = displayHeading,
+            headlineSmall = displayHeading.copy(fontWeight = FontWeight.SemiBold),
+            titleLarge = displayHeading,
+            labelSmall = TextStyle(
+                fontFamily = JetBrainsMonoFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = FalaUpTypeScale.MetaSize,
+                lineHeight = FalaUpTypeScale.MetaLineHeight,
+                letterSpacing = 0.4.sp
+            )
+        )
+    }
 }
 
 val FalaUpTypography = buildTypography(AppUniverse.HEROES)

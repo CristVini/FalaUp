@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 1,
+  "id": "travel_immigration",
+  "version": 1,
+  "titlePt": "Passando pela imigração",
+  "category": "travel",
+  "level": "B1_B2",
+  "persona": {"id": "reed", "name": "Officer Reed", "rolePt": "Agente de imigração", "formality": "formal"},
+  "initialNode": "ask_purpose",
+  "openingReply": "opening",
+  "fallbackReply": "clarify_general",
+  "facts": {
+    "purpose": {"type": "enum", "values": ["tourism", "business", "study", "family"]},
+    "duration": {"type": "enum", "values": ["few_days", "one_week", "ten_days", "two_weeks", "one_month"]},
+    "lodging": {"type": "enum", "values": ["hotel", "airbnb", "friend", "campus"]},
+    "cleared": {"type": "boolean"}
+  },
+  "entities": {
+    "purpose": {
+      "tourism": ["vacation", "on vacation", "in vacation", "tourism", "sightseeing", "holiday", "traveling"],
+      "business": ["business", "conference", "tech conference", "work", "meetings"],
+      "study": ["study", "studying", "course", "exchange program", "english course"],
+      "family": ["family", "visiting family", "visiting friends", "friends"]
+    },
+    "duration": {
+      "few_days": ["three days", "four days", "five days", "few days", "3 days", "5 days"],
+      "one_week": ["one week", "a week", "seven days", "7 days"],
+      "ten_days": ["ten days", "10 days"],
+      "two_weeks": ["two weeks", "fourteen days", "14 days", "2 weeks"],
+      "one_month": ["one month", "a month", "thirty days", "30 days"]
+    },
+    "lodging": {
+      "hotel": ["hotel", "grand central hotel", "downtown hotel"],
+      "airbnb": ["airbnb", "vacation rental", "rented apartment"],
+      "friend": ["friend apartment", "a friend", "friends apartment", "relative", "family house"],
+      "campus": ["campus", "dorm", "university housing", "host family"]
+    }
+  },
+  "intents": [
+    {"id": "greet", "category": "greeting", "patterns": ["hi", "hello", "good morning", "good afternoon", "here is my passport"], "requires": []},
+    {
+      "id": "state_purpose",
+      "category": "normal",
+      "patterns": [
+        "i am here on {purpose}",
+        "i am here for {purpose}",
+        "i am here in {purpose}",
+        "i am visiting for {purpose}",
+        "i am visiting for a {purpose}",
+        "here for {purpose}",
+        "for {purpose}",
+        "on {purpose}",
+        "{purpose}"
+      ],
+      "requires": ["purpose"]
+    },
+    {
+      "id": "state_duration",
+      "category": "normal",
+      "patterns": [
+        "for {duration}",
+        "i am staying for {duration}",
+        "i am staying {duration}",
+        "staying for {duration}",
+        "staying {duration}",
+        "about {duration}",
+        "{duration}",
+        "{duration} i have a return ticket"
+      ],
+      "requires": ["duration"]
+    },
+    {
+      "id": "state_lodging",
+      "category": "normal",
+      "patterns": [
+        "at a {lodging}",
+        "at the {lodging}",
+        "in a {lodging}",
+        "i am staying at a {lodging}",
+        "i am staying at the {lodging}",
+        "staying at a {lodging}",
+        "staying at {lodging}",
+        "{lodging}"
+      ],
+      "requires": ["lodging"]
+    },
+    {"id": "ask_help", "category": "help", "patterns": ["could you repeat that", "i do not understand", "pardon", "help"], "requires": []},
+    {"id": "reset", "category": "cancel", "patterns": ["start over", "let me start again"], "requires": []},
+    {"id": "confirm", "category": "normal", "patterns": ["yes", "yes i have a return ticket", "nothing to declare", "thank you", "no nothing", "correct", "that is right"], "requires": []}
+  ],
+  "nodes": [
+    {
+      "id": "ask_purpose",
+      "prompt": "ask_purpose",
+      "clarifyPrompt": "clarify_purpose",
+      "suggestions": [
+        {"en": "Hello! I'm here on vacation for ten days.", "pt": "Olá! Estou aqui de férias por dez dias."},
+        {"en": "Good morning. I'm visiting for a tech conference.", "pt": "Bom dia. Estou visitando para uma conferência de tecnologia."}
+      ]
+    },
+    {
+      "id": "ask_duration",
+      "prompt": "ask_duration",
+      "clarifyPrompt": "clarify_duration",
+      "suggestions": [
+        {"en": "I'm staying for ten days.", "pt": "Vou ficar por dez dias."},
+        {"en": "For one week.", "pt": "Por uma semana."}
+      ]
+    },
+    {
+      "id": "ask_lodging",
+      "prompt": "ask_lodging",
+      "clarifyPrompt": "clarify_lodging",
+      "suggestions": [
+        {"en": "I'm staying at a hotel downtown.", "pt": "Vou ficar hospedado em um hotel no centro."},
+        {"en": "At an Airbnb.", "pt": "Em um Airbnb."}
+      ]
+    },
+    {
+      "id": "confirm_entry",
+      "prompt": "confirm_entry",
+      "clarifyPrompt": "clarify_confirm",
+      "suggestions": [
+        {"en": "Yes, I have a return ticket. Nothing to declare.", "pt": "Sim, tenho passagem de volta. Nada a declarar."},
+        {"en": "Yes, that's right. Thank you!", "pt": "Sim, está certo. Obrigado!"}
+      ]
+    },
+    {"id": "finished", "terminal": true, "prompt": "goodbye"}
+  ],
+  "transitions": [
+    {"id": "t_greet", "from": ["ask_purpose"], "intent": "greet", "priority": 60, "actions": [], "next": "stay", "reply": "greet_reply"},
+    {"id": "t_reset", "from": ["ask_purpose", "ask_duration", "ask_lodging", "confirm_entry"], "intent": "reset", "priority": 200, "actions": [{"op": "clear_fact", "key": "purpose"}, {"op": "clear_fact", "key": "duration"}, {"op": "clear_fact", "key": "lodging"}, {"op": "clear_fact", "key": "cleared"}], "next": "ask_purpose", "reply": "reset_reply"},
+    {"id": "t_purpose", "from": ["ask_purpose", "ask_duration", "ask_lodging", "confirm_entry"], "intent": "state_purpose", "priority": 120, "actions": [{"op": "set_fact", "key": "purpose", "entity": "purpose"}, {"op": "set_fact", "key": "duration", "entity": "duration", "optional": true}, {"op": "set_fact", "key": "lodging", "entity": "lodging", "optional": true}, {"op": "clear_fact", "key": "cleared"}], "next": "next_missing"},
+    {"id": "t_duration", "from": ["ask_duration", "ask_lodging", "confirm_entry"], "intent": "state_duration", "priority": 115, "when": {"has_fact": "purpose"}, "actions": [{"op": "set_fact", "key": "duration", "entity": "duration"}, {"op": "clear_fact", "key": "cleared"}], "next": "next_missing"},
+    {"id": "t_lodging", "from": ["ask_duration", "ask_lodging", "confirm_entry"], "intent": "state_lodging", "priority": 115, "when": {"has_fact": "purpose"}, "actions": [{"op": "set_fact", "key": "lodging", "entity": "lodging"}, {"op": "clear_fact", "key": "cleared"}], "next": "next_missing"},
+    {"id": "t_help", "from": ["ask_purpose", "ask_duration", "ask_lodging", "confirm_entry"], "intent": "ask_help", "priority": 105, "actions": [], "next": "stay", "reply": "help_repeat", "alsoPromptCurrentNode": true},
+    {"id": "t_confirm", "from": ["confirm_entry"], "intent": "confirm", "priority": 120, "when": {"all": [{"has_fact": "purpose"}, {"has_fact": "duration"}, {"has_fact": "lodging"}]}, "actions": [{"op": "set_fact", "key": "cleared", "value": true}], "next": "finished"}
+  ],
+  "nextMissing": [
+    {"fact": "purpose", "node": "ask_purpose"},
+    {"fact": "duration", "node": "ask_duration"},
+    {"fact": "lodging", "node": "ask_lodging"}
+  ],
+  "whenAllPresent": "confirm_entry",
+  "responses": {
+    "opening": [{"id": "a", "en": "Next, please. Passport and boarding pass. What is the purpose of your visit today?", "pt": "Próximo, por favor. Passaporte e cartão de embarque. Qual é o motivo da sua visita hoje?"}],
+    "ask_purpose": [{"id": "a", "en": "State the purpose of your visit: tourism, business, study, or visiting family.", "pt": "Informe o motivo da visita: turismo, negócios, estudo ou visitar família."}],
+    "greet_reply": [{"id": "a", "en": "Good morning. What is the purpose of your visit today?", "pt": "Bom dia. Qual é o motivo da sua visita hoje?"}],
+    "ask_duration": [{"id": "a", "en": "Understood — {purpose}. How long do you plan to stay?", "pt": "Entendido — {purpose}. Quanto tempo você planeja ficar?"}],
+    "ask_lodging": [{"id": "a", "en": "Okay, {duration}. And where will you be staying during your trip?", "pt": "Certo, {duration}. E onde você ficará hospedado durante a viagem?"}],
+    "confirm_entry": [{"id": "a", "en": "So: {purpose}, staying {duration} at {lodging}. Do you have a return ticket and anything to declare?", "pt": "Então: {purpose}, ficando {duration} em {lodging}. Tem passagem de volta e algo a declarar?"}],
+    "reset_reply": [{"id": "a", "en": "Okay, let's verify again. What is the purpose of your visit?", "pt": "Certo, vamos verificar novamente. Qual é o motivo da visita?"}],
+    "help_repeat": [{"id": "a", "en": "Let me repeat the question clearly.", "pt": "Vou repetir a pergunta com clareza."}],
+    "goodbye": [{"id": "a", "en": "Everything looks in order. Welcome, and enjoy your trip!", "pt": "Parece tudo em ordem. Bem-vindo e boa viagem!"}],
+    "clarify_purpose": [{"id": "a", "en": "Please tell me if you are here for vacation/tourism, business, study, or visiting family.", "pt": "Diga se está aqui de férias/turismo (vacation), negócios (business), estudo (study) ou família (family)."}],
+    "clarify_duration": [{"id": "a", "en": "Please state your stay length — e.g. five days, one week, ten days, two weeks, or one month.", "pt": "Informe o tempo — ex.: five days, one week, ten days, two weeks ou one month."}],
+    "clarify_lodging": [{"id": "a", "en": "Where are you staying — hotel, Airbnb, a friend's apartment, or campus?", "pt": "Onde vai ficar — hotel, Airbnb, apartamento de amigo (a friend) ou campus?"}],
+    "clarify_confirm": [{"id": "a", "en": "Do you have a return ticket? Say \"Yes, nothing to declare\" to complete immigration.", "pt": "Tem passagem de volta? Diga \"Yes, nothing to declare\" para concluir a imigração."}],
+    "clarify_general": [{"id": "a", "en": "Please speak clearly and repeat your answer.", "pt": "Por favor, fale com clareza e repita sua resposta."}]
+  },
+  "labels": {
+    "purpose": {
+      "tourism": {"en": "tourism/vacation", "pt": "turismo/férias"},
+      "business": {"en": "business", "pt": "negócios"},
+      "study": {"en": "study", "pt": "estudos"},
+      "family": {"en": "visiting family", "pt": "visitar família"}
+    },
+    "duration": {
+      "few_days": {"en": "a few days", "pt": "alguns dias"},
+      "one_week": {"en": "one week", "pt": "uma semana"},
+      "ten_days": {"en": "ten days", "pt": "dez dias"},
+      "two_weeks": {"en": "two weeks", "pt": "duas semanas"},
+      "one_month": {"en": "one month", "pt": "um mês"}
+    },
+    "lodging": {
+      "hotel": {"en": "a hotel", "pt": "um hotel"},
+      "airbnb": {"en": "an Airbnb", "pt": "um Airbnb"},
+      "friend": {"en": "a friend's place", "pt": "casa de um amigo"},
+      "campus": {"en": "campus housing", "pt": "alojamento universitário"}
+    }
+  },
+  "missions": [
+    {"id": "purpose", "titlePt": "Informar o motivo da viagem", "required": true, "when": {"has_fact": "purpose"}},
+    {"id": "duration", "titlePt": "Dizer quantos dias vai ficar", "required": true, "when": {"has_fact": "duration"}},
+    {"id": "lodging", "titlePt": "Informar onde ficará hospedado", "required": true, "when": {"has_fact": "lodging"}},
+    {"id": "confirm", "titlePt": "Confirmar retorno e declaração", "required": true, "when": {"fact_equals": {"key": "cleared", "value": true}}}
+  ],
+  "feedbackRuleIds": ["grammar.on_vacation", "grammar.information_uncountable", "grammar.age_be", "grammar.need_to_verb"],
+  "targetVocabulary": ["on vacation", "return ticket", "staying", "hotel", "nothing to declare"]
+}

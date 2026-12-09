@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -106,8 +107,8 @@ fun UniversePickerDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 20.dp),
-            shape = RoundedCornerShape(22.dp),
+                .padding(horizontal = 16.dp, vertical = 24.dp),
+            shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.background,
             border = BorderStroke(1.8.dp, MaterialTheme.colorScheme.outline),
             shadowElevation = 12.dp
@@ -116,9 +117,9 @@ fun UniversePickerDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(18.dp),
+                    .padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Box(modifier = Modifier.fillMaxWidth()) {
                     if (!isFirstTime) {
@@ -126,7 +127,7 @@ fun UniversePickerDialog(
                             onClick = onDismiss,
                             modifier = Modifier
                                 .align(Alignment.CenterEnd)
-                                .size(40.dp)
+                                .size(48.dp)
                                 .testTag("universe_picker_close")
                         ) {
                             Icon(
@@ -138,7 +139,10 @@ fun UniversePickerDialog(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = if (isFirstTime) 4.dp else 32.dp),
+                            .padding(
+                                horizontal = if (isFirstTime) 8.dp else 40.dp,
+                                vertical = 8.dp
+                            ),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
@@ -147,7 +151,7 @@ fun UniversePickerDialog(
                             color = MaterialTheme.colorScheme.onBackground,
                             textAlign = TextAlign.Center
                         )
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(8.dp))
                         Text(
                             text = "Cada universo muda a trilha, as fontes, os cartões e o mascote. Você pode alternar quando quiser!",
                             style = MaterialTheme.typography.bodySmall,
@@ -157,16 +161,19 @@ fun UniversePickerDialog(
                     }
                 }
 
-                AppUniverse.entries.forEach { universe ->
-                    UniverseOptionCard(
-                        universe = universe,
-                        selected = selected == universe,
-                        onClick = { selected = universe },
-                        modifier = Modifier.testTag("universe_option_${universe.name.lowercase()}")
-                    )
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AppUniverse.entries.forEach { universe ->
+                        UniverseOptionCard(
+                            universe = universe,
+                            selected = selected == universe,
+                            onClick = { selected = universe },
+                            modifier = Modifier.testTag("universe_option_${universe.name.lowercase()}")
+                        )
+                    }
                 }
-
-                Spacer(Modifier.height(2.dp))
 
                 TactileButton(
                     text = when (selected) {
@@ -240,31 +247,33 @@ private fun ComicPreviewOptionCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(12.dp),
+                    .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(66.dp)
+                        .size(64.dp)
                         .clip(RoundedCornerShape(4.dp))
                         .background(Brush.linearGradient(listOf(ComicCobalt, ComicCrimson)))
                         .border(2.dp, ComicInk, RoundedCornerShape(4.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    UniverseMascot(universe = AppUniverse.HEROES, size = 58.dp, animate = selected)
+                    UniverseMascot(universe = AppUniverse.HEROES, size = 56.dp, animate = selected)
                 }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Box(
                         modifier = Modifier
-                            .background(ComicCaptionYellow, RoundedCornerShape(2.dp))
-                            .border(1.3.dp, ComicInk, RoundedCornerShape(2.dp))
-                            .padding(horizontal = 6.dp, vertical = 1.dp)
+                            .background(ComicCaptionYellow, RoundedCornerShape(4.dp))
+                            .border(1.3.dp, ComicInk, RoundedCornerShape(4.dp))
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = AppUniverse.HEROES.formatLabelPt,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Black),
-                            color = ComicInk
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
+                            color = ComicInk,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     Text(
@@ -272,21 +281,22 @@ private fun ComicPreviewOptionCard(
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontFamily = BangersFontFamily,
                             fontWeight = FontWeight.Normal,
-                            fontSize = 21.sp,
                             letterSpacing = 0.9.sp
                         ),
-                        color = ComicInk
+                        color = ComicInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = AppUniverse.HEROES.taglinePt,
                         style = MaterialTheme.typography.bodySmall,
                         color = Color(0xFF3E4454)
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(ComicCobalt, ComicYellow, ComicCrimson).forEach { c ->
                             Box(
                                 modifier = Modifier
-                                    .size(11.dp)
+                                    .size(12.dp)
                                     .background(c, RoundedCornerShape(2.dp))
                                     .border(1.dp, ComicInk, RoundedCornerShape(2.dp))
                             )
@@ -318,7 +328,7 @@ private fun RpgPreviewOptionCard(
             .fillMaxWidth()
             .clip(shape)
             .background(Color(0xFFC7B28A))
-            .padding(bottom = 3.dp)
+            .padding(bottom = 4.dp)
     ) {
         Box(
             modifier = Modifier
@@ -340,50 +350,51 @@ private fun RpgPreviewOptionCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(13.dp),
+                    .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(66.dp)
-                        .clip(CutCornerShape(14.dp))
+                        .size(64.dp)
+                        .clip(CutCornerShape(12.dp))
                         .background(Brush.linearGradient(listOf(RpgForest, RpgPlum)))
-                        .border(1.8.dp, RpgAmberGold, CutCornerShape(14.dp)),
+                        .border(1.8.dp, RpgAmberGold, CutCornerShape(12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    UniverseMascot(universe = AppUniverse.RPG, size = 58.dp, animate = selected)
+                    UniverseMascot(universe = AppUniverse.RPG, size = 56.dp, animate = selected)
                 }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = "✦ ${AppUniverse.RPG.formatLabelPt} ✦",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = CinzelFontFamily,
-                            fontSize = 9.5.sp,
                             letterSpacing = 0.8.sp
                         ),
-                        color = RpgWaxCrimson
+                        color = RpgWaxCrimson,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "${AppUniverse.RPG.labelPt} • ${AppUniverse.RPG.worldNamePt}",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = CinzelFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.5.sp
+                            fontWeight = FontWeight.Bold
                         ),
-                        color = RpgSepiaInk
+                        color = RpgSepiaInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = AppUniverse.RPG.taglinePt,
                         style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic),
                         color = RpgSepiaMuted
                     )
-                    Spacer(Modifier.height(1.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(RpgForest, RpgWaxCrimson, RpgAmberGold).forEach { c ->
                             Box(
                                 modifier = Modifier
-                                    .size(11.dp)
+                                    .size(12.dp)
                                     .clip(CutCornerShape(3.dp))
                                     .background(c)
                             )
@@ -436,28 +447,29 @@ private fun SciFiPreviewOptionCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(13.dp),
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(66.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .size(64.dp)
+                    .clip(RoundedCornerShape(12.dp))
                     .background(Color(0xFF0A192E))
-                    .border(1.dp, SciFiTealDark.copy(alpha = 0.55f), RoundedCornerShape(10.dp)),
+                    .border(1.dp, SciFiTealDark.copy(alpha = 0.55f), RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                UniverseMascot(universe = AppUniverse.SPACE, size = 58.dp, animate = selected)
+                UniverseMascot(universe = AppUniverse.SPACE, size = 56.dp, animate = selected)
             }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = "● ${AppUniverse.SPACE.formatLabelPt}  S01–S04",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = JetBrainsMonoFontFamily,
-                        fontSize = 9.5.sp
+                        fontFamily = JetBrainsMonoFontFamily
                     ),
-                    color = SciFiCoral
+                    color = SciFiCoral,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = "${AppUniverse.SPACE.labelPt} • ${AppUniverse.SPACE.worldNamePt}",
@@ -465,19 +477,20 @@ private fun SciFiPreviewOptionCard(
                         fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
-                    color = Color.White
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = AppUniverse.SPACE.taglinePt,
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFFB3C4E0)
                 )
-                Spacer(Modifier.height(1.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(SciFiTealDark, SciFiCoral, Color(0xFF818CF8)).forEach { c ->
                         Box(
                             modifier = Modifier
-                                .size(11.dp)
+                                .size(12.dp)
                                 .clip(CircleShape)
                                 .background(c)
                         )
