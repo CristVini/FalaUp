@@ -1,0 +1,6 @@
+{
+  "name": "FalaUp",
+  "description": "App Android vibrante e gamificado de estudo de fala em inglês com motor de conversa para situações reais via IA, dicas discretas por turno, avaliação final e ofensiva diária.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

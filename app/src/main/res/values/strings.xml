@@ -1,0 +1,134 @@
+<resources>
+    <string name="app_name">FalaUp</string>
+    <string name="app_tagline">Inglês falado para a vida real</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Hoje</string>
+    <string name="nav_scenarios">Cenários</string>
+    <string name="nav_notebook">Caderno</string>
+    <string name="nav_profile">Perfil</string>
+
+    <!-- AI Demo Notice (when Firebase is declined) -->
+    <string name="ai_demo_badge">Modo exemplo</string>
+    <string name="ai_demo_notice_short">Respostas de exemplo — recursos de IA com Gemini exigem ativar o Firebase.</string>
+    <string name="ai_demo_notice_summary">Relatório de exemplo — a análise em tempo real com Gemini exige ativar o Firebase.</string>
+    <string name="ai_demo_profile_title">Modo local ativo</string>
+    <string name="ai_demo_profile_body">Seu progresso, ofensiva e frases estão salvos neste aparelho. O motor de conversa usa respostas de exemplo porque o Firebase não foi ativado.</string>
+
+    <!-- Home -->
+    <string name="home_greeting">Olá, %1$s!</string>
+    <string name="home_subtitle">Pronto para destravar seu inglês hoje?</string>
+    <string name="home_daily_goal_title">Meta diária</string>
+    <string name="home_daily_goal_progress">%1$d de %2$d conversas hoje</string>
+    <string name="home_daily_goal_done">Meta cumprida! Ofensiva protegida.</string>
+    <string name="home_daily_goal_remaining">Falta %1$d conversa para manter o ritmo!</string>
+    <string name="home_daily_goal_remaining_plural">Faltam %1$d conversas para bater sua meta!</string>
+    <string name="home_challenge_tag">DESAFIO DO DIA • +%1$d XP</string>
+    <string name="home_challenge_cta">Começar agora</string>
+    <string name="home_categories_title">Situações reais</string>
+    <string name="home_see_all">Ver todos</string>
+    <string name="home_last_session_title">Sua última conversa</string>
+    <string name="home_empty_session_title">Sua primeira missão te espera</string>
+    <string name="home_empty_session_body">Escolha um cenário de 3 minutos e fale em inglês no seu ritmo, com dicas discretas a cada turno.</string>
+    <string name="home_empty_session_cta">Explorar cenários</string>
+
+    <!-- Scenarios -->
+    <string name="scenarios_title">Cenários reais</string>
+    <string name="scenarios_subtitle">16 situações práticas para treinar fala e escuta</string>
+    <string name="scenarios_search_hint">Buscar cenário, tema ou personagem…</string>
+    <string name="scenarios_filter_all">Todos</string>
+    <string name="scenarios_empty_title">Nenhum cenário encontrado</string>
+    <string name="scenarios_empty_body">Tente limpar a busca ou escolher outro nível.</string>
+    <string name="scenarios_clear_filters">Limpar filtros</string>
+
+    <!-- Briefing -->
+    <string name="briefing_missions_title">Suas 3 missões no diálogo</string>
+    <string name="briefing_warmup_title">Expressões de aquecimento</string>
+    <string name="briefing_voice_title">Ajustes de voz</string>
+    <string name="briefing_start_cta">Começar conversa</string>
+    <string name="briefing_accent_label">Sotaque</string>
+    <string name="briefing_speed_label">Velocidade</string>
+    <string name="briefing_speed_slow">Lenta (0.75x)</string>
+    <string name="briefing_speed_normal">Normal (1.0x)</string>
+
+    <!-- Roleplay -->
+    <string name="roleplay_finish_btn">Avaliar</string>
+    <string name="roleplay_missions_progress">%1$d/%2$d missões</string>
+    <string name="roleplay_tip_natural">Soou natural</string>
+    <string name="roleplay_tip_available">1 dica rápida</string>
+    <string name="roleplay_tip_better_label">Forma mais natural:</string>
+    <string name="roleplay_translate">Traduzir</string>
+    <string name="roleplay_hide_translation">Ocultar</string>
+    <string name="roleplay_listen">Ouvir</string>
+    <string name="roleplay_listen_slow">Devagar</string>
+    <string name="roleplay_save_phrase">Salvar</string>
+    <string name="roleplay_saved_phrase">Salva</string>
+    <string name="roleplay_ideas_btn">Ideias do que falar</string>
+    <string name="roleplay_ideas_subtitle">Toque para ouvir ou usar como resposta:</string>
+    <string name="roleplay_use_idea">Usar</string>
+    <string name="roleplay_type_hint">Escreva sua resposta em inglês…</string>
+    <string name="roleplay_mic_tap">Toque para falar em inglês</string>
+    <string name="roleplay_mic_listening">Ouvindo em inglês… toque para enviar</string>
+    <string name="roleplay_mic_denied">Sem permissão de microfone. Você pode digitar sua resposta em inglês normalmente.</string>
+    <string name="roleplay_mic_unavailable">Reconhecimento de voz indisponível neste dispositivo. Use o teclado para conversar!</string>
+    <string name="roleplay_thinking">Respondendo…</string>
+    <string name="roleplay_evaluating">Gerando seu resumo de fala…</string>
+    <string name="roleplay_exit_title">Sair da conversa?</string>
+    <string name="roleplay_exit_body">Você ainda pode encerrar e receber sua avaliação agora, ou sair sem salvar.</string>
+    <string name="roleplay_exit_evaluate">Encerrar e avaliar</string>
+    <string name="roleplay_exit_discard">Sair sem salvar</string>
+    <string name="roleplay_exit_stay">Continuar</string>
+
+    <!-- Summary -->
+    <string name="summary_title">Resumo da conversa</string>
+    <string name="summary_xp_earned">+%1$d XP ganhos!</string>
+    <string name="summary_metrics_title">Desempenho na fala</string>
+    <string name="summary_metric_fluency">Fluência</string>
+    <string name="summary_metric_grammar">Gramática</string>
+    <string name="summary_metric_vocabulary">Vocabulário</string>
+    <string name="summary_metric_naturalness">Naturalidade</string>
+    <string name="summary_missions_title">Missões do cenário</string>
+    <string name="summary_corrections_title">Antes e depois</string>
+    <string name="summary_user_said">Você disse</string>
+    <string name="summary_better_way">Forma mais natural</string>
+    <string name="summary_useful_title">Expressões úteis para guardar</string>
+    <string name="summary_practice_again">Praticar novamente</string>
+    <string name="summary_back_home">Voltar ao Início</string>
+
+    <!-- Notebook -->
+    <string name="notebook_title">Seu caderno</string>
+    <string name="notebook_tab_phrases">Frases salvas</string>
+    <string name="notebook_tab_history">Histórico</string>
+    <string name="notebook_filter_review">Para revisar</string>
+    <string name="notebook_filter_mastered">Dominadas</string>
+    <string name="notebook_start_drill">Treinar repetição (+5 XP)</string>
+    <string name="notebook_empty_phrases_title">Nenhuma frase salva ainda</string>
+    <string name="notebook_empty_phrases_body">Salve expressões úteis ou dicas durante as conversas para revisar aqui com áudio.</string>
+    <string name="notebook_empty_history_title">Sem conversas concluídas</string>
+    <string name="notebook_empty_history_body">Finalize seu primeiro diálogo e acompanhe aqui sua evolução e notas.</string>
+    <string name="notebook_drill_title">Treino rápido de fala</string>
+    <string name="notebook_drill_hint">Ouça a frase, repita em voz alta em inglês e marque quando estiver confiante.</string>
+    <string name="notebook_drill_master">Marcar dominada (+5 XP)</string>
+    <string name="notebook_drill_next">Próxima frase</string>
+
+    <!-- Profile -->
+    <string name="profile_title">Perfil e metas</string>
+    <string name="profile_edit_name">Alterar nome</string>
+    <string name="profile_daily_goal">Meta diária de conversas</string>
+    <string name="profile_level">Nível de inglês preferido</string>
+    <string name="profile_voice_prefs">Preferências de voz</string>
+    <string name="profile_autoplay">Reproduzir fala da IA automaticamente</string>
+    <string name="profile_theme">Aparência do app</string>
+    <string name="profile_badges">Mural de conquistas</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_back">Voltar</string>
+    <string name="cd_close">Fechar</string>
+    <string name="cd_mic">Microfone</string>
+    <string name="cd_keyboard">Alternar para teclado</string>
+    <string name="cd_send">Enviar mensagem</string>
+    <string name="cd_play_audio">Reproduzir áudio em inglês</string>
+    <string name="cd_delete">Excluir frase</string>
+    <string name="cd_streak">Ofensiva diária</string>
+    <string name="cd_xp">Pontos de experiência</string>
+</resources>
