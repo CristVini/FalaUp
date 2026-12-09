@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.GamificationRules
 import com.example.data.ScenarioCatalog
+import com.example.data.energy.EnergyWalletUiState
 import com.example.model.AppUniverse
 import com.example.model.Scenario
 import com.example.model.ScenarioCategory
@@ -37,6 +40,7 @@ import com.example.ui.components.ComicBookPageTrail
 import com.example.ui.components.ComicDailyStrip
 import com.example.ui.components.ComicHeroSplash
 import com.example.ui.components.ComicIssueHeader
+import com.example.ui.components.EnergyIndicator
 import com.example.ui.components.RpgActScrollHeader
 import com.example.ui.components.RpgCharacterSheetHero
 import com.example.ui.components.RpgTavernQuestBoard
@@ -53,12 +57,16 @@ import com.example.ui.components.UniverseSwitchPill
 import com.example.ui.components.XpPill
 import com.example.ui.components.categoryAccentColor
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
     profile: UserProfile,
     dailyChallenge: Scenario,
     bestScores: Map<String, Int>,
     lastSession: SessionSummaryRecord?,
+    energyWallet: EnergyWalletUiState = EnergyWalletUiState(),
+    nowWallMs: Long = System.currentTimeMillis(),
+    onOpenEnergySheet: () -> Unit = {},
     onOpenScenario: (Scenario, Boolean) -> Unit,
     onSelectCategory: (ScenarioCategory) -> Unit,
     onOpenUniversePicker: () -> Unit,
@@ -106,17 +114,26 @@ fun HomeScreen(
     ) {
             // ── Top Adaptive HUD Bar ─────────────────────────────────────────
             item(key = "hud_bar") {
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     UniverseSwitchPill(
                         universe = universe,
                         onClick = onOpenUniversePicker,
                         modifier = Modifier.testTag("home_universe_switch_pill")
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        EnergyIndicator(
+                            wallet = energyWallet,
+                            universe = universe,
+                            nowWallMs = nowWallMs,
+                            onClick = onOpenEnergySheet
+                        )
                         StreakPill(
                             streak = effectiveStreak,
                             modifier = Modifier.testTag("home_streak_pill")

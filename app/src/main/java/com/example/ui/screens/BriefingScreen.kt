@@ -61,14 +61,20 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.GamificationRules
 import com.example.data.dialogue.ActiveDraftInfo
+import com.example.data.energy.EnergyWalletUiState
+import com.example.data.energy.MissionCostDisplay
+import com.example.model.AppUniverse
 import com.example.model.Scenario
 import com.example.model.VoiceAccent
+import com.example.ui.components.EnergyCostBadge
+import com.example.ui.components.EnergyIndicator
 import com.example.ui.components.LevelBadgePill
 import com.example.ui.components.PersonaAvatar
 import com.example.ui.components.TactileButton
 import com.example.ui.components.TactileCard
 import com.example.ui.components.categoryAccentColor
 import com.example.ui.components.categorySoftColor
+import com.falaup.economy.contract.MissionTier
 
 @Composable
 fun BriefingScreen(
@@ -78,6 +84,12 @@ fun BriefingScreen(
     defaultSpeechRate: Float,
     speakingId: String?,
     activeDraft: ActiveDraftInfo? = null,
+    universe: AppUniverse = AppUniverse.HEROES,
+    energyWallet: EnergyWalletUiState = EnergyWalletUiState(),
+    missionCost: MissionCostDisplay = MissionCostDisplay(1, MissionTier.STANDARD, false, false),
+    nowWallMs: Long = System.currentTimeMillis(),
+    isStartingSession: Boolean = false,
+    onOpenEnergySheet: () -> Unit = {},
     onSpeak: (id: String, text: String, accent: VoiceAccent, rate: Float) -> Unit,
     onBack: () -> Unit,
     onResumeConversation: ((sessionId: String) -> Unit)? = null,
@@ -99,13 +111,33 @@ fun BriefingScreen(
                 color = MaterialTheme.colorScheme.background,
                 tonalElevation = 2.dp
             ) {
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 16.dp),
-                    contentAlignment = Alignment.Center
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 600.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        EnergyCostBadge(
+                            costDisplay = missionCost,
+                            universe = universe
+                        )
+                        EnergyIndicator(
+                            wallet = energyWallet,
+                            universe = universe,
+                            nowWallMs = nowWallMs,
+                            onClick = onOpenEnergySheet
+                        )
+                    }
+
                     if (activeDraft != null && onResumeConversation != null) {
                         Row(
                             modifier = Modifier
@@ -116,6 +148,7 @@ fun BriefingScreen(
                         ) {
                             OutlinedButton(
                                 onClick = { onStartConversation(selectedAccent, selectedRate) },
+                                enabled = !isStartingSession,
                                 shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier
                                     .height(56.dp)
@@ -126,6 +159,7 @@ fun BriefingScreen(
                             TactileButton(
                                 text = stringResource(R.string.briefing_resume_cta, activeDraft.userTurnsCount),
                                 leadingIcon = Icons.Rounded.PlayArrow,
+                                enabled = !isStartingSession,
                                 onClick = { onResumeConversation(activeDraft.sessionId) },
                                 modifier = Modifier
                                     .weight(1f)
@@ -136,6 +170,7 @@ fun BriefingScreen(
                         TactileButton(
                             text = stringResource(R.string.briefing_start_cta),
                             leadingIcon = Icons.Rounded.PlayArrow,
+                            enabled = !isStartingSession,
                             onClick = { onStartConversation(selectedAccent, selectedRate) },
                             modifier = Modifier
                                 .fillMaxWidth()

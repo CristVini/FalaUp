@@ -143,3 +143,65 @@ data class RewardLedgerEntity(
     val xpAwarded: Int,
     val createdAtMs: Long
 )
+
+@Entity(tableName = "energy_wallet")
+data class EnergyWalletEntity(
+    @PrimaryKey val id: Int = 1,
+    val balance: Int,
+    val maxCapacity: Int,
+    val level: Int,
+    val nextRechargeAtMs: Long? = null,
+    val lastRechargeAtMs: Long? = null,
+    val lastClockWallMs: Long = 0L,
+    val lastClockMonoMs: Long? = null,
+    val policyVersion: Int = 1,
+    val revision: Long = 1L,
+    val updatedAtMs: Long = 0L
+)
+
+@Entity(
+    tableName = "energy_ledger",
+    indices = [
+        Index(
+            name = "index_energy_ledger_idempotencyKey",
+            value = ["idempotencyKey"],
+            unique = true
+        )
+    ]
+)
+data class EnergyLedgerEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val idempotencyKey: String,
+    val txType: String,
+    val delta: Int,
+    val balanceBefore: Int,
+    val balanceAfter: Int,
+    val capacityAtTx: Int,
+    val sessionId: String? = null,
+    val rewardId: String? = null,
+    val reason: String,
+    val policyVersion: Int = 1,
+    val createdAtMs: Long
+)
+
+@Entity(tableName = "energy_session_usage")
+data class EnergySessionUsageEntity(
+    @PrimaryKey val sessionId: String,
+    val scenarioId: String,
+    val tier: String,
+    val energyCharged: Int,
+    val isFreeDailyAttempt: Boolean,
+    val refunded: Boolean = false,
+    val createdAtMs: Long,
+    val refundedAtMs: Long? = null
+)
+
+@Entity(tableName = "energy_daily_claims")
+data class EnergyDailyClaimEntity(
+    @PrimaryKey val claimKey: String,
+    val claimDate: String,
+    val claimType: String,
+    val count: Int,
+    val updatedAtMs: Long
+)
+

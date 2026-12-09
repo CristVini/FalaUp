@@ -17,7 +17,7 @@
   },
   "entities": {
     "risk": {
-      "quality": ["quality", "quality at risk", "bugs", "reliability"],
+      "quality": ["quality", "bugs", "reliability"],
       "testing": ["testing", "qa", "not enough testing", "skipping tests"],
       "scope": ["full scope", "scope", "trade offs", "trade-offs", "too tight"]
     },
@@ -39,6 +39,7 @@
       "category": "normal",
       "patterns": [
         "i understand the urgency rushing puts {risk} at risk",
+        "rushing puts {risk} at risk",
         "rushing compromises {risk}",
         "rushing impacts {risk}",
         "i understand however {risk}",
@@ -58,6 +59,8 @@
         "we can split into {proposal}",
         "what if we do {proposal}",
         "we can ship {proposal}",
+        "we can ship the {proposal}",
+        "we can ship the {proposal} by friday",
         "i suggest {proposal}",
         "let us deliver {proposal}",
         "how about {proposal}",
@@ -71,6 +74,7 @@
       "category": "normal",
       "patterns": [
         "i will send the {followup}",
+        "i will send the {followup} right after this call",
         "i will email the {followup}",
         "i will share the {followup}",
         "yes i will send a {followup}",
@@ -81,7 +85,7 @@
     },
     {"id": "ask_help", "category": "help", "patterns": ["could you repeat that", "i do not understand", "help"], "requires": []},
     {"id": "reset", "category": "cancel", "patterns": ["start over"], "requires": []},
-    {"id": "confirm", "category": "normal", "patterns": ["yes", "agreed", "sounds good", "thank you", "speak soon", "deal", "i agree"], "requires": []}
+    {"id": "confirm", "category": "normal", "patterns": ["yes", "agreed", "sounds good", "thank you", "speak soon", "deal", "i agree", "i agree deal"], "requires": []}
   ],
   "nodes": [
     {

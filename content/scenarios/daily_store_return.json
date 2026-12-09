@@ -36,16 +36,16 @@
   },
   "intents": [
     {"id": "greet", "category": "greeting", "patterns": ["hi", "hello", "hey", "good morning", "good afternoon"], "requires": []},
-    {"id": "request_with_reason", "category": "normal", "patterns": ["i would like to {action_type} this jacket it is {reason}", "i want to {action_type} this jacket it is {reason}", "can i {action_type} this it is {reason}", "{action_type} because it is {reason}", "{action_type} {reason}"], "requires": ["action_type", "reason"]},
+    {"id": "request_with_reason", "category": "normal", "patterns": ["i would like to {action_type} this jacket it is {reason}", "i want to {action_type} this jacket it is {reason}", "can i {action_type} this it is {reason}", "{action_type} because it is {reason}", "{action_type} {reason}"], "requires": ["action_type", "reason"], "aux": ["it", "is", "jacket", "too"]},
     {"id": "set_action", "category": "normal", "patterns": ["i would like to {action_type} this jacket", "i want to {action_type} this jacket", "i would like a {action_type}", "can i {action_type} this", "i need to {action_type} it", "{action_type}"], "requires": ["action_type"]},
-    {"id": "set_reason", "category": "normal", "patterns": ["it is {reason}", "it feels {reason}", "because it is {reason}", "it has a {reason}", "the jacket is {reason}", "{reason}"], "requires": ["reason"]},
-    {"id": "show_receipt_and_size", "category": "normal", "patterns": ["here is the receipt do you have {new_size}", "i have the receipt can i try {new_size}", "digital receipt {new_size}", "receipt and {new_size}", "here is my receipt {new_size}"], "requires": ["new_size"]},
-    {"id": "show_receipt", "category": "normal", "patterns": ["here is the receipt", "here is my receipt", "i have the receipt", "i brought the receipt", "digital receipt", "yes i have it", "receipt"], "requires": []},
-    {"id": "choose_size", "category": "normal", "patterns": ["do you have it in {new_size}", "could i try a {new_size}", "i need a {new_size}", "looking for a {new_size}", "{new_size} please", "{new_size}"], "requires": ["new_size"]},
+    {"id": "set_reason", "category": "normal", "patterns": ["it is {reason}", "it feels {reason}", "because it is {reason}", "it has a {reason}", "the jacket is {reason}", "it does not fit it is a bit {reason}", "{reason}"], "requires": ["reason"]},
+    {"id": "show_receipt_and_size", "category": "normal", "patterns": ["here is the receipt do you have {new_size}", "yes here is the receipt do you have it {new_size}", "yes here is the receipt do you have it in {new_size}", "i have the receipt can i try {new_size}", "digital receipt {new_size}", "receipt and {new_size}", "here is my receipt {new_size}"], "requires": ["new_size"]},
+    {"id": "show_receipt", "category": "normal", "patterns": ["here is the receipt", "yes here is the receipt", "here is my receipt", "yes here is my receipt", "i have the receipt", "i brought the receipt", "i have the digital receipt on my phone", "digital receipt", "yes i have it", "receipt"], "requires": []},
+    {"id": "choose_size", "category": "normal", "patterns": ["do you have it in {new_size}", "do you have it {new_size}", "could i try a {new_size}", "could i try {new_size}", "i need a {new_size}", "looking for a {new_size}", "{new_size} please", "{new_size}"], "requires": ["new_size"]},
     {"id": "ask_policy", "category": "lateral_question", "patterns": ["what is your return policy", "return policy", "how many days", "where are the fitting rooms", "can i try it on"], "requires": []},
     {"id": "ask_help", "category": "help", "patterns": ["could you repeat that", "i do not understand", "help"], "requires": []},
     {"id": "cancel", "category": "cancel", "patterns": ["never mind", "cancel", "start over"], "requires": []},
-    {"id": "confirm", "category": "normal", "patterns": ["yes", "swap it straight away", "straight away", "sounds great", "thank you", "thanks", "perfect", "that works"], "requires": []}
+    {"id": "confirm", "category": "normal", "patterns": ["yes", "yes that works", "swap it straight away", "straight away", "sounds great", "thank you", "thanks", "perfect", "that works"], "requires": []}
   ],
   "nodes": [
     {
@@ -71,7 +71,8 @@
       "prompt": "ask_receipt",
       "clarifyPrompt": "clarify_receipt",
       "suggestions": [
-        {"en": "Yes, here's the receipt. Do you have it in a large?", "pt": "Sim, aqui está a nota. Vocês têm no tamanho G?"},
+        {"en": "Yes, here's my receipt!", "pt": "Sim, aqui está minha nota fiscal!"},
+        {"en": "Yes, here's the receipt, do you have it in a large?", "pt": "Sim, aqui está a nota, vocês têm no tamanho G?"},
         {"en": "I have the digital receipt on my phone.", "pt": "Tenho a nota digital no meu celular."}
       ]
     },

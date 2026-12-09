@@ -103,9 +103,87 @@ interface FalaUpDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertReviewScheduleItem(item: ReviewScheduleEntity)
 
+    @Query("SELECT * FROM saved_phrases WHERE id = :id LIMIT 1")
+    suspend fun getPhraseById(id: Long): SavedPhraseEntity?
+
     @Query("SELECT * FROM reward_ledger WHERE rewardKey = :rewardKey LIMIT 1")
     suspend fun findRewardByKey(rewardKey: String): RewardLedgerEntity?
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertRewardIgnore(reward: RewardLedgerEntity): Long
+
+    // ── Energy System v1 tables ──────────────────────────────────────────────
+
+    @Query("SELECT * FROM energy_wallet WHERE id = 1")
+    fun observeEnergyWallet(): Flow<EnergyWalletEntity?>
+
+    @Query("SELECT * FROM energy_wallet WHERE id = 1")
+    suspend fun getEnergyWalletOnce(): EnergyWalletEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertEnergyWallet(wallet: EnergyWalletEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertEnergyWalletIgnore(wallet: EnergyWalletEntity): Long
+
+    @Query(
+        """
+        UPDATE energy_wallet
+        SET balance = :balance,
+            maxCapacity = :maxCapacity,
+            level = :level,
+            nextRechargeAtMs = :nextRechargeAtMs,
+            lastRechargeAtMs = :lastRechargeAtMs,
+            lastClockWallMs = :lastClockWallMs,
+            lastClockMonoMs = :lastClockMonoMs,
+            policyVersion = :policyVersion,
+            revision = :newRevision,
+            updatedAtMs = :updatedAtMs
+        WHERE id = 1 AND revision = :expectedRevision
+        """
+    )
+    suspend fun updateEnergyWalletOptimistic(
+        expectedRevision: Long,
+        newRevision: Long,
+        balance: Int,
+        maxCapacity: Int,
+        level: Int,
+        nextRechargeAtMs: Long?,
+        lastRechargeAtMs: Long?,
+        lastClockWallMs: Long,
+        lastClockMonoMs: Long?,
+        policyVersion: Int,
+        updatedAtMs: Long
+    ): Int
+
+    @Query("SELECT * FROM energy_ledger WHERE idempotencyKey = :idempotencyKey LIMIT 1")
+    suspend fun findEnergyLedgerByKey(idempotencyKey: String): EnergyLedgerEntity?
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertEnergyLedgerIgnore(entry: EnergyLedgerEntity): Long
+
+    @Query("SELECT * FROM energy_ledger ORDER BY id DESC")
+    fun observeEnergyLedger(): Flow<List<EnergyLedgerEntity>>
+
+    @Query("SELECT * FROM energy_ledger ORDER BY id ASC")
+    suspend fun getAllEnergyLedger(): List<EnergyLedgerEntity>
+
+    @Query("SELECT * FROM energy_session_usage WHERE sessionId = :sessionId LIMIT 1")
+    suspend fun getEnergySessionUsage(sessionId: String): EnergySessionUsageEntity?
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertEnergySessionUsageIgnore(usage: EnergySessionUsageEntity): Long
+
+    @Query("UPDATE energy_session_usage SET refunded = 1, refundedAtMs = :refundedAtMs WHERE sessionId = :sessionId AND refunded = 0")
+    suspend fun markEnergySessionRefunded(sessionId: String, refundedAtMs: Long): Int
+
+    @Query("SELECT * FROM energy_daily_claims WHERE claimKey = :claimKey LIMIT 1")
+    fun observeDailyClaim(claimKey: String): Flow<EnergyDailyClaimEntity?>
+
+    @Query("SELECT * FROM energy_daily_claims WHERE claimKey = :claimKey LIMIT 1")
+    suspend fun getDailyClaim(claimKey: String): EnergyDailyClaimEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertDailyClaim(claim: EnergyDailyClaimEntity)
 }
+

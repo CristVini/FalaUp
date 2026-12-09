@@ -340,7 +340,8 @@
       "suggestions": [
         {"en": "Hi! I'd like a medium latte with oat milk, please.", "pt": "Oi! Gostaria de um latte médio com leite de aveia, por favor."},
         {"en": "Can I get a large coffee to go?", "pt": "Pode ser um café grande para viagem?"},
-        {"en": "I'd like a small tea, please.", "pt": "Gostaria de um chá pequeno, por favor."}
+        {"en": "I'd like a small tea, please.", "pt": "Gostaria de um chá pequeno, por favor."},
+        {"en": "I'd like a cappuccino, please.", "pt": "Gostaria de um cappuccino, por favor."}
       ]
     },
     {

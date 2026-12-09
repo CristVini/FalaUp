@@ -1,6 +1,10 @@
 package com.example.data
 
-import com.example.data.local.FalaUpDao
+import androidx.room.withTransaction
+import com.example.data.energy.EnergyRepository
+import com.example.data.energy.LevelUpEnergyOutcome
+import com.example.data.local.FalaUpDatabase
+import com.example.data.local.RewardLedgerEntity
 import com.example.data.local.SavedPhraseEntity
 import com.example.data.local.SessionRecordEntity
 import com.example.data.local.UserProfileEntity
@@ -18,14 +22,24 @@ import com.example.model.ThemePreference
 import com.example.model.UserProfile
 import com.example.model.VoiceAccent
 import com.example.model.XpBreakdown
+import com.falaup.economy.contract.TimeSnapshot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
 
+data class PhraseMasteryOutcome(
+    val mastered: Boolean,
+    val xpAwarded: Int,
+    val levelUpOutcome: LevelUpEnergyOutcome? = null
+)
+
 class ProgressRepository(
-    private val dao: FalaUpDao
+    private val db: FalaUpDatabase,
+    private val energyRepository: EnergyRepository = EnergyRepository(db)
 ) {
+    private val dao = db.dao()
+
     val profileFlow: Flow<UserProfile> = dao.observeProfile().map { entity ->
         entity?.toDomain() ?: UserProfile()
     }
@@ -39,8 +53,11 @@ class ProgressRepository(
     }
 
     suspend fun ensureProfileInitialized() {
-        if (dao.getProfileOnce() == null) {
-            dao.upsertProfile(UserProfileEntity())
+        db.withTransaction {
+            if (dao.getProfileOnce() == null) {
+                dao.upsertProfile(UserProfileEntity())
+            }
+            energyRepository.ensureWalletInitializedInCurrentTransaction()
         }
     }
 
@@ -93,11 +110,13 @@ class ProgressRepository(
         completedMissionTitles: List<String>,
         turnCount: Int,
         isDailyChallenge: Boolean
-    ): Pair<SessionSummaryRecord, XpBreakdown> {
+    ): Pair<SessionSummaryRecord, XpBreakdown> = db.withTransaction {
         val now = System.currentTimeMillis()
+        val snapshot = TimeSnapshot(wallTimeMs = now, monotonicMs = null)
         val today = GamificationRules.todayKey(now)
         val currentEntity = dao.getProfileOnce() ?: UserProfileEntity()
         val currentProfile = currentEntity.toDomain()
+        energyRepository.ensureWalletInitializedInCurrentTransaction(snapshot)
 
         val nextStreak = GamificationRules.calculateNextStreak(currentProfile, now)
         val nextLongest = maxOf(currentProfile.longestStreak, nextStreak)
@@ -124,9 +143,13 @@ class ProgressRepository(
             catalog = ScenarioCatalog.all
         )
 
+        val levelBefore = GamificationRules.computeLevel(currentProfile.xpTotal).level
+        val nextXpTotal = currentProfile.xpTotal + xpBreakdown.totalXp
+        val levelAfter = GamificationRules.computeLevel(nextXpTotal).level
+
         dao.upsertProfile(
             currentEntity.copy(
-                xpTotal = currentProfile.xpTotal + xpBreakdown.totalXp,
+                xpTotal = nextXpTotal,
                 currentStreak = nextStreak,
                 longestStreak = nextLongest,
                 lastPracticeDate = today,
@@ -137,6 +160,16 @@ class ProgressRepository(
                 completedScenarioIdsCsv = nextCompletedIds.joinToString(",")
             )
         )
+
+        if (levelAfter > levelBefore) {
+            energyRepository.applyLevelUpInCurrentTransaction(
+                levelBefore = levelBefore,
+                levelAfter = levelAfter,
+                idempotencyKey = "level_up:legacy_session:$now:$levelAfter",
+                reason = "legacy_session_level_up",
+                nowSnapshot = snapshot
+            )
+        }
 
         val recordEntity = SessionRecordEntity(
             scenarioId = scenario.id,
@@ -161,7 +194,7 @@ class ProgressRepository(
             createdAtMs = now
         )
         val insertedId = dao.insertSession(recordEntity)
-        return recordEntity.copy(id = insertedId).toDomain() to xpBreakdown
+        recordEntity.copy(id = insertedId).toDomain() to xpBreakdown
     }
 
     suspend fun savePhrase(
@@ -205,14 +238,58 @@ class ProgressRepository(
         return true
     }
 
-    suspend fun setPhraseMastered(phraseId: Long, mastered: Boolean, awardXp: Boolean = false) {
+    suspend fun setPhraseMastered(
+        phraseId: Long,
+        mastered: Boolean,
+        awardXp: Boolean = false,
+        nowMs: Long = System.currentTimeMillis()
+    ): PhraseMasteryOutcome = db.withTransaction {
+        val phrase = dao.getPhraseById(phraseId)
+            ?: return@withTransaction PhraseMasteryOutcome(mastered = false, xpAwarded = 0)
         dao.updatePhraseMastery(phraseId, mastered)
-        if (mastered && awardXp) {
-            val currentEntity = dao.getProfileOnce() ?: UserProfileEntity()
-            dao.upsertProfile(
-                currentEntity.copy(xpTotal = currentEntity.xpTotal + GamificationRules.PHRASE_MASTER_XP)
-            )
+
+        val masteryRewardKey = "phrase_mastery:$phraseId"
+        if (!mastered || !awardXp || dao.findRewardByKey(masteryRewardKey) != null) {
+            return@withTransaction PhraseMasteryOutcome(mastered = mastered, xpAwarded = 0)
         }
+
+        val inserted = dao.insertRewardIgnore(
+            RewardLedgerEntity(
+                rewardKey = masteryRewardKey,
+                sessionId = "phrase:$phraseId",
+                xpAwarded = GamificationRules.PHRASE_MASTER_XP,
+                createdAtMs = nowMs
+            )
+        )
+        if (inserted == -1L) {
+            return@withTransaction PhraseMasteryOutcome(mastered = mastered, xpAwarded = 0)
+        }
+
+        val snapshot = TimeSnapshot(wallTimeMs = nowMs, monotonicMs = null)
+        val currentEntity = dao.getProfileOnce() ?: UserProfileEntity()
+        energyRepository.ensureWalletInitializedInCurrentTransaction(snapshot)
+
+        val levelBefore = GamificationRules.computeLevel(currentEntity.xpTotal).level
+        val nextXp = currentEntity.xpTotal + GamificationRules.PHRASE_MASTER_XP
+        val levelAfter = GamificationRules.computeLevel(nextXp).level
+
+        dao.upsertProfile(currentEntity.copy(xpTotal = nextXp))
+
+        val levelUpOutcome = if (levelAfter > levelBefore) {
+            energyRepository.applyLevelUpInCurrentTransaction(
+                levelBefore = levelBefore,
+                levelAfter = levelAfter,
+                idempotencyKey = "level_up:$masteryRewardKey:$levelAfter",
+                reason = "phrase_mastery_level_up",
+                nowSnapshot = snapshot
+            )
+        } else null
+
+        PhraseMasteryOutcome(
+            mastered = mastered,
+            xpAwarded = GamificationRules.PHRASE_MASTER_XP,
+            levelUpOutcome = levelUpOutcome
+        )
     }
 
     suspend fun deletePhrase(phraseId: Long) {

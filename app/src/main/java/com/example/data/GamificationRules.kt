@@ -17,7 +17,9 @@ object GamificationRules {
     const val MISSION_BONUS_XP = 10
     const val PHRASE_MASTER_XP = 5
 
-    private val levelXpFloors = listOf(0, 100, 250, 450, 700, 1000, 1400, 1900)
+    val levelXpFloors = listOf(0, 100, 250, 450, 700, 1000, 1400, 1900)
+    val maxLevel: Int
+        get() = levelXpFloors.size
 
     fun computeLevel(
         xpTotal: Int,

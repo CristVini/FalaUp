@@ -427,7 +427,9 @@ class RuleBasedDialogueEngine(
         }
 
         // 6. Recalculate ALL missions and detect achievements AND revocations!
-        val isAutonomousTurn = input.source != InputSource.SUGGESTED
+        val isAutonomousTurn = !input.usedGuidedReference &&
+            input.source != InputSource.SUGGESTED &&
+            input.source != InputSource.GUIDED_SPOKEN
         val nextMissions = scenario.missions.mapIndexed { idx, mDef ->
             val prev = state.missionStates.getOrNull(idx)
             val satisfied = PredicateEvaluator.evaluate(

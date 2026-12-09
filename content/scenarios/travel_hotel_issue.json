@@ -94,7 +94,7 @@
     {"id": "ask_extra_charge", "category": "lateral_question", "patterns": ["is there an extra charge", "is it free", "how much extra", "does it cost extra"], "requires": []},
     {"id": "ask_help", "category": "help", "patterns": ["could you repeat that", "i do not understand", "repeat please", "help"], "requires": []},
     {"id": "reset", "category": "cancel", "patterns": ["start over", "cancel my request"], "requires": []},
-    {"id": "confirm", "category": "normal", "patterns": ["yes", "thank you", "thank you oliver", "thank you so much", "thanks", "perfect", "that is all", "have a great evening", "all set"], "requires": []}
+    {"id": "confirm", "category": "normal", "patterns": ["yes", "thank you", "thank you oliver", "thank you so much", "thank you so much for your help oliver", "thank you for your help", "thanks", "perfect", "that is all", "that is all have a great evening", "have a great evening", "all set"], "requires": []}
   ],
   "nodes": [
     {

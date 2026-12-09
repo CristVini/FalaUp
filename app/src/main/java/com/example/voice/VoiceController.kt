@@ -1,45 +1,55 @@
 package com.example.voice
 
 import android.content.Context
-import android.content.Intent
-import android.os.Bundle
-import android.speech.RecognitionListener
-import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import com.example.model.VoiceAccent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 private const val TAG = "VoiceController"
 
-data class VoiceUiState(
-    val ttsReady: Boolean = false,
-    val speakingId: String? = null,
-    val isListening: Boolean = false,
-    val partialTranscript: String = "",
-    val rmsLevel: Float = 0f,
-    val sttAvailable: Boolean = false,
-    val statusError: String? = null
-)
-
-class VoiceController(private val appContext: Context) {
+class VoiceController(
+    private val appContext: Context,
+    private val gateway: SpeechRecognizerGateway = AndroidSpeechRecognizerGateway(appContext),
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+    private val enableTts: Boolean = true
+) {
+    constructor(appContext: Context) : this(
+        appContext = appContext,
+        gateway = AndroidSpeechRecognizerGateway(appContext),
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+        enableTts = true
+    )
 
     private val _state = MutableStateFlow(
-        VoiceUiState(sttAvailable = SpeechRecognizer.isRecognitionAvailable(appContext))
+        VoiceUiState(sttAvailable = gateway.isAvailable())
     )
     val state: StateFlow<VoiceUiState> = _state.asStateFlow()
 
     private var tts: TextToSpeech? = null
-    private var speechRecognizer: SpeechRecognizer? = null
-    private var onFinalTranscript: ((String) -> Unit)? = null
+    private var recordingCounter: Long = 0L
+    private var activeRecordingId: Long = 0L
+    private var activeSessionId: String = ""
+    private var activeTurnRevision: Int = 0
+    private val finalizedRecordingIds = HashSet<Long>()
+    private var finalTimeoutJob: Job? = null
 
     init {
-        initTts()
+        if (enableTts) {
+            initTts()
+        }
     }
 
     private fun initTts() {
@@ -86,6 +96,11 @@ class VoiceController(private val appContext: Context) {
         accent: VoiceAccent = VoiceAccent.US,
         rate: Float = 1.0f
     ) {
+        // Never reproduce character speech while microphone is actively listening or processing audio
+        val capture = _state.value.captureState
+        if (capture == VoiceCaptureState.LISTENING || capture == VoiceCaptureState.PROCESSING) {
+            return
+        }
         val engine = tts ?: return
         if (!_state.value.ttsReady) return
         if (_state.value.speakingId == id) {
@@ -111,163 +126,488 @@ class VoiceController(private val appContext: Context) {
 
     fun stopSpeaking() {
         runCatching { tts?.stop() }
-        _state.value = _state.value.copy(speakingId = null)
+        if (_state.value.speakingId != null) {
+            _state.value = _state.value.copy(speakingId = null)
+        }
+    }
+
+    fun syncSessionTurnContext(sessionId: String, turnRevision: Int) {
+        if (activeSessionId == sessionId && activeTurnRevision == turnRevision) return
+        finalTimeoutJob?.cancel()
+        finalTimeoutJob = null
+        activeRecordingId = ++recordingCounter
+        activeSessionId = sessionId
+        activeTurnRevision = turnRevision
+        if (_state.value.captureState == VoiceCaptureState.LISTENING ||
+            _state.value.captureState == VoiceCaptureState.PROCESSING
+        ) {
+            gateway.cancel()
+        }
+        _state.value = _state.value.copy(
+            captureState = VoiceCaptureState.IDLE,
+            rmsLevel = 0f,
+            statusError = null,
+            draft = VoiceDraftState(
+                recordingId = activeRecordingId,
+                sessionId = sessionId,
+                turnRevision = turnRevision
+            )
+        )
+    }
+
+    fun selectGuidedReference(
+        phraseEn: String?,
+        translationPt: String?,
+        sessionId: String,
+        turnRevision: Int
+    ) {
+        if (activeSessionId != sessionId || activeTurnRevision != turnRevision) {
+            syncSessionTurnContext(sessionId, turnRevision)
+        }
+        val cur = _state.value
+        val updatedDraft = cur.draft.copy(
+            sessionId = sessionId,
+            turnRevision = turnRevision,
+            expectedPhrase = phraseEn?.trim()?.takeIf { it.isNotBlank() },
+            expectedTranslationPt = translationPt?.trim()?.takeIf { it.isNotBlank() }
+        )
+        _state.value = cur.copy(draft = updatedDraft, statusError = null)
     }
 
     fun startListening(
         accent: VoiceAccent,
-        onResult: (String) -> Unit
+        sessionId: String = activeSessionId,
+        turnRevision: Int = activeTurnRevision,
+        expectedPhrase: String? = _state.value.draft.expectedPhrase,
+        expectedTranslationPt: String? = _state.value.draft.expectedTranslationPt,
+        biasingPhrases: List<String> = emptyList(),
+        finalWaitTimeoutMs: Long = DEFAULT_FINAL_WAIT_TIMEOUT_MS
     ) {
         stopSpeaking()
-        if (!SpeechRecognizer.isRecognitionAvailable(appContext)) {
+        finalTimeoutJob?.cancel()
+        finalTimeoutJob = null
+
+        activeSessionId = sessionId
+        activeTurnRevision = turnRevision
+
+        if (!gateway.isAvailable()) {
             _state.value = _state.value.copy(
                 sttAvailable = false,
-                isListening = false,
-                statusError = "Reconhecimento de voz indisponível neste dispositivo. Use o teclado para conversar!"
+                captureState = VoiceCaptureState.FAILED,
+                rmsLevel = 0f,
+                statusError = "Reconhecimento de voz indisponível neste dispositivo. Use o teclado para conversar!",
+                draft = VoiceDraftState(
+                    recordingId = activeRecordingId,
+                    sessionId = sessionId,
+                    turnRevision = turnRevision,
+                    expectedPhrase = expectedPhrase,
+                    expectedTranslationPt = expectedTranslationPt
+                )
             )
             return
         }
 
-        onFinalTranscript = onResult
+        val capturedRecordingId = ++recordingCounter
+        activeRecordingId = capturedRecordingId
+        val capturedSessionId = sessionId
+        val capturedTurnRevision = turnRevision
+        val cleanExpected = expectedPhrase?.trim()?.takeIf { it.isNotBlank() }
+        val cleanExpectedPt = expectedTranslationPt?.trim()?.takeIf { it.isNotBlank() }
+
         _state.value = _state.value.copy(
-            isListening = true,
-            partialTranscript = "",
+            sttAvailable = true,
+            captureState = VoiceCaptureState.LISTENING,
             rmsLevel = 0.15f,
-            statusError = null
+            statusError = null,
+            draft = VoiceDraftState(
+                recordingId = capturedRecordingId,
+                sessionId = capturedSessionId,
+                turnRevision = capturedTurnRevision,
+                expectedPhrase = cleanExpected,
+                expectedTranslationPt = cleanExpectedPt,
+                origin = resolveOrigin(cleanExpected, edited = false),
+                confirmed = false
+            )
         )
 
+        val biasing = buildList {
+            if (cleanExpected != null) add(cleanExpected)
+            addAll(biasingPhrases)
+        }
+
         runCatching {
-            speechRecognizer?.destroy()
-            val recognizer = SpeechRecognizer.createSpeechRecognizer(appContext)
-            speechRecognizer = recognizer
-            recognizer.setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(params: Bundle?) {
-                    _state.value = _state.value.copy(isListening = true, statusError = null)
-                }
-
-                override fun onBeginningOfSpeech() = Unit
-
-                override fun onRmsChanged(rmsdB: Float) {
-                    val normalized = ((rmsdB + 2f) / 12f).coerceIn(0.08f, 1f)
-                    _state.value = _state.value.copy(rmsLevel = normalized)
-                }
-
-                override fun onBufferReceived(buffer: ByteArray?) = Unit
-
-                override fun onEndOfSpeech() {
-                    _state.value = _state.value.copy(rmsLevel = 0.08f)
-                }
-
-                override fun onError(error: Int) {
-                    val partial = _state.value.partialTranscript.trim()
-                    val errorMsg = when (error) {
-                        SpeechRecognizer.ERROR_NO_MATCH,
-                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
-                            "Não ouvi nenhuma frase em inglês. Tente falar de novo ou use o teclado."
-                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
-                            "Permissão de microfone necessária para falar."
-                        SpeechRecognizer.ERROR_NETWORK,
-                        SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
-                            "Sem conexão para reconhecimento de voz. Use o teclado!"
-                        else ->
-                            "Não foi possível captar o áudio agora. Você pode digitar sua resposta."
-                    }
-                    _state.value = _state.value.copy(
-                        isListening = false,
-                        rmsLevel = 0f,
-                        partialTranscript = "",
-                        statusError = if (partial.isNotBlank()) null else errorMsg
-                    )
-                    if (partial.isNotBlank()) {
-                        onFinalTranscript?.invoke(partial)
-                    }
-                }
-
-                override fun onResults(results: Bundle?) {
-                    val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                    val best = matches?.firstOrNull()?.trim().orEmpty()
-                        .ifBlank { _state.value.partialTranscript.trim() }
-                    _state.value = _state.value.copy(
-                        isListening = false,
-                        rmsLevel = 0f,
-                        partialTranscript = ""
-                    )
-                    if (best.isNotBlank()) {
-                        onFinalTranscript?.invoke(best)
-                    } else {
+            gateway.startListening(
+                accent = accent,
+                biasingPhrases = biasing,
+                callbacks = object : SpeechRecognitionCallbacks {
+                    override fun onReadyForSpeech() {
+                        if (!isCallbackCurrent(capturedRecordingId, capturedSessionId, capturedTurnRevision)) return
                         _state.value = _state.value.copy(
-                            statusError = "Não consegui entender. Tente falar novamente ou digite."
+                            captureState = VoiceCaptureState.LISTENING,
+                            statusError = null
                         )
                     }
-                }
 
-                override fun onPartialResults(partialResults: Bundle?) {
-                    val matches = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                    val partial = matches?.firstOrNull()?.trim().orEmpty()
-                    if (partial.isNotBlank()) {
-                        _state.value = _state.value.copy(partialTranscript = partial)
+                    override fun onBeginningOfSpeech() = Unit
+
+                    override fun onRmsChanged(rmsdB: Float) {
+                        if (!isCallbackCurrent(capturedRecordingId, capturedSessionId, capturedTurnRevision)) return
+                        val normalized = ((rmsdB + 2f) / 12f).coerceIn(0.08f, 1f)
+                        _state.value = _state.value.copy(rmsLevel = normalized)
+                    }
+
+                    override fun onEndOfSpeech() {
+                        if (!isCallbackCurrent(capturedRecordingId, capturedSessionId, capturedTurnRevision)) return
+                        if (_state.value.captureState == VoiceCaptureState.LISTENING) {
+                            _state.value = _state.value.copy(
+                                captureState = VoiceCaptureState.PROCESSING,
+                                rmsLevel = 0.08f
+                            )
+                            scheduleFinalResultTimeout(
+                                recordingId = capturedRecordingId,
+                                sessionId = capturedSessionId,
+                                turnRevision = capturedTurnRevision,
+                                timeoutMs = finalWaitTimeoutMs
+                            )
+                        }
+                    }
+
+                    override fun onPartialResults(matches: List<String>) {
+                        if (!isCallbackCurrent(capturedRecordingId, capturedSessionId, capturedTurnRevision)) return
+                        val partial = matches.firstOrNull()?.trim().orEmpty()
+                        if (partial.isNotBlank()) {
+                            val current = _state.value
+                            current.draft.copy(partialTranscript = partial).let { nextDraft ->
+                                _state.value = current.copy(draft = nextDraft)
+                            }
+                        }
+                    }
+
+                    override fun onResults(matches: List<String>, confidences: List<Float>) {
+                        if (!isCallbackCurrent(capturedRecordingId, capturedSessionId, capturedTurnRevision)) return
+                        finalTimeoutJob?.cancel()
+                        finalTimeoutJob = null
+                        finalizedRecordingIds.add(capturedRecordingId)
+
+                        val cleanMatches = matches.map { it.trim() }
+                            .filter { it.isNotBlank() }
+                            .distinct()
+                            .take(MAX_HYPOTHESES)
+                        val partial = _state.value.draft.partialTranscript.trim()
+                        val best = cleanMatches.firstOrNull().orEmpty().ifBlank { partial }
+
+                        if (best.isBlank()) {
+                            _state.value = _state.value.copy(
+                                captureState = VoiceCaptureState.FAILED,
+                                rmsLevel = 0f,
+                                statusError = "Não consegui entender. Tente falar novamente ou digite."
+                            )
+                            return
+                        }
+
+                        val isFallbackOnly = cleanMatches.isEmpty() && partial.isNotBlank()
+                        val finalAlternatives = cleanMatches.ifEmpty { listOf(best) }
+                        val currentDraft = _state.value.draft
+                        _state.value = _state.value.copy(
+                            captureState = VoiceCaptureState.REVIEWING,
+                            rmsLevel = 0f,
+                            statusError = null,
+                            draft = currentDraft.copy(
+                                partialTranscript = partial,
+                                finalTranscriptOriginal = best,
+                                alternatives = finalAlternatives,
+                                confidenceScores = confidences.take(finalAlternatives.size),
+                                editedText = best,
+                                origin = resolveOrigin(currentDraft.expectedPhrase, edited = false),
+                                isPartialFallback = isFallbackOnly,
+                                confirmed = false,
+                                errorMessage = if (isFallbackOnly) {
+                                    "Transcrição parcial mantida como rascunho. Confira antes de confirmar."
+                                } else null
+                            )
+                        )
+                    }
+
+                    override fun onError(errorCode: Int) {
+                        if (!isCallbackCurrent(capturedRecordingId, capturedSessionId, capturedTurnRevision)) return
+                        finalTimeoutJob?.cancel()
+                        finalTimeoutJob = null
+                        finalizedRecordingIds.add(capturedRecordingId)
+
+                        val currentDraft = _state.value.draft
+                        val partial = currentDraft.partialTranscript.trim()
+                        if (partial.isNotBlank()) {
+                            // Never auto-send partial transcripts on STT errors; present as incomplete draft for review!
+                            _state.value = _state.value.copy(
+                                captureState = VoiceCaptureState.REVIEWING,
+                                rmsLevel = 0f,
+                                statusError = null,
+                                draft = currentDraft.copy(
+                                    finalTranscriptOriginal = partial,
+                                    alternatives = listOf(partial),
+                                    confidenceScores = emptyList(),
+                                    editedText = partial,
+                                    origin = resolveOrigin(currentDraft.expectedPhrase, edited = false),
+                                    isPartialFallback = true,
+                                    confirmed = false,
+                                    errorMessage = "O áudio terminou antes do resultado final. Revise ou regrave este rascunho."
+                                )
+                            )
+                        } else {
+                            _state.value = _state.value.copy(
+                                captureState = VoiceCaptureState.FAILED,
+                                rmsLevel = 0f,
+                                statusError = errorMessageForCode(errorCode),
+                                draft = currentDraft.copy(
+                                    confirmed = false,
+                                    errorMessage = errorMessageForCode(errorCode)
+                                )
+                            )
+                        }
                     }
                 }
-
-                override fun onEvent(eventType: Int, params: Bundle?) = Unit
-            })
-
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, accent.languageTag)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, accent.languageTag)
-                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-            }
-            recognizer.startListening(intent)
+            )
         }.onFailure { e ->
             Log.e(TAG, "SpeechRecognizer startListening failed", e)
+            finalizedRecordingIds.add(capturedRecordingId)
             _state.value = _state.value.copy(
-                isListening = false,
+                captureState = VoiceCaptureState.FAILED,
                 rmsLevel = 0f,
                 statusError = "Microfone indisponível neste momento. Use o teclado para continuar!"
             )
         }
     }
 
-    fun stopListeningAndCommit() {
-        val partial = _state.value.partialTranscript.trim()
-        runCatching { speechRecognizer?.stopListening() }
-        if (partial.isNotBlank()) {
-            _state.value = _state.value.copy(
-                isListening = false,
-                rmsLevel = 0f,
-                partialTranscript = ""
-            )
-            onFinalTranscript?.invoke(partial)
-            onFinalTranscript = null
-        } else {
-            _state.value = _state.value.copy(isListening = false, rmsLevel = 0f)
-        }
-    }
+    /**
+     * Stops active microphone capture and transitions to [VoiceCaptureState.PROCESSING] while waiting
+     * up to [timeoutMs] for [SpeechRecognitionCallbacks.onResults].
+     * Never dispatches or confirms a transcript automatically.
+     */
+    fun finishListeningAndWaitForFinal(timeoutMs: Long = DEFAULT_FINAL_WAIT_TIMEOUT_MS) {
+        val current = _state.value
+        if (current.captureState != VoiceCaptureState.LISTENING) return
+        val recId = activeRecordingId
+        val sessId = activeSessionId
+        val turnRev = activeTurnRevision
 
-    fun cancelListening() {
-        onFinalTranscript = null
-        runCatching { speechRecognizer?.cancel() }
-        _state.value = _state.value.copy(
-            isListening = false,
-            rmsLevel = 0f,
-            partialTranscript = ""
+        _state.value = current.copy(
+            captureState = VoiceCaptureState.PROCESSING,
+            rmsLevel = 0.08f
+        )
+        gateway.stopListening()
+        scheduleFinalResultTimeout(
+            recordingId = recId,
+            sessionId = sessId,
+            turnRevision = turnRev,
+            timeoutMs = timeoutMs
         )
     }
 
-    fun clearError() {
+    private fun scheduleFinalResultTimeout(
+        recordingId: Long,
+        sessionId: String,
+        turnRevision: Int,
+        timeoutMs: Long
+    ) {
+        finalTimeoutJob?.cancel()
+        finalTimeoutJob = scope.launch {
+            delay(timeoutMs)
+            if (!isCallbackCurrent(recordingId, sessionId, turnRevision)) return@launch
+            if (_state.value.captureState != VoiceCaptureState.PROCESSING) return@launch
+
+            finalizedRecordingIds.add(recordingId)
+            gateway.cancel()
+
+            val currentDraft = _state.value.draft
+            val partial = currentDraft.partialTranscript.trim()
+            if (partial.isNotBlank()) {
+                _state.value = _state.value.copy(
+                    captureState = VoiceCaptureState.REVIEWING,
+                    rmsLevel = 0f,
+                    statusError = null,
+                    draft = currentDraft.copy(
+                        finalTranscriptOriginal = partial,
+                        alternatives = listOf(partial),
+                        confidenceScores = emptyList(),
+                        editedText = partial,
+                        origin = resolveOrigin(currentDraft.expectedPhrase, edited = false),
+                        isPartialFallback = true,
+                        confirmed = false,
+                        errorMessage = "O reconhecimento final demorou; este rascunho veio da prévia parcial."
+                    )
+                )
+            } else {
+                _state.value = _state.value.copy(
+                    captureState = VoiceCaptureState.FAILED,
+                    rmsLevel = 0f,
+                    statusError = "Tempo esgotado aguardando o reconhecimento. Tente falar novamente ou digite."
+                )
+            }
+        }
+    }
+
+    fun updateDraftText(newText: String) {
+        val current = _state.value
+        val curDraft = current.draft
+        val edited = curDraft.finalTranscriptOriginal.isNotBlank() &&
+            newText.trim() != curDraft.finalTranscriptOriginal.trim()
+        _state.value = current.copy(
+            draft = curDraft.copy(
+                editedText = newText,
+                origin = resolveOrigin(curDraft.expectedPhrase, edited = edited),
+                confirmed = false
+            )
+        )
+    }
+
+    fun selectAlternativeHypothesis(hypothesis: String) {
+        val clean = hypothesis.trim()
+        if (clean.isBlank()) return
+        val current = _state.value
+        val curDraft = current.draft
+        val edited = curDraft.finalTranscriptOriginal.isNotBlank() &&
+            clean != curDraft.finalTranscriptOriginal.trim()
+        _state.value = current.copy(
+            draft = curDraft.copy(
+                editedText = clean,
+                origin = resolveOrigin(curDraft.expectedPhrase, edited = edited),
+                confirmed = false
+            )
+        )
+    }
+
+    fun prepareSend(): VoiceDraftState? {
+        val current = _state.value
+        if (current.captureState != VoiceCaptureState.REVIEWING) return null
+        val text = current.draft.editedText.trim()
+        if (text.isBlank()) return null
+
+        val wasEdited = current.draft.finalTranscriptOriginal.isNotBlank() &&
+            text != current.draft.finalTranscriptOriginal.trim()
+        val confirmedDraft = current.draft.copy(
+            editedText = text,
+            origin = resolveOrigin(current.draft.expectedPhrase, edited = wasEdited),
+            confirmed = true
+        )
+        _state.value = current.copy(
+            captureState = VoiceCaptureState.SENDING,
+            draft = confirmedDraft,
+            statusError = null
+        )
+        return confirmedDraft
+    }
+
+    fun markSendSucceeded() {
+        finalTimeoutJob?.cancel()
+        finalTimeoutJob = null
+        _state.value = _state.value.copy(
+            captureState = VoiceCaptureState.IDLE,
+            rmsLevel = 0f,
+            statusError = null,
+            draft = VoiceDraftState(
+                recordingId = activeRecordingId,
+                sessionId = activeSessionId,
+                turnRevision = activeTurnRevision
+            )
+        )
+    }
+
+    fun markSendFailed(errorMessage: String) {
+        val current = _state.value
+        if (current.captureState != VoiceCaptureState.SENDING &&
+            current.captureState != VoiceCaptureState.REVIEWING
+        ) {
+            return
+        }
+        _state.value = current.copy(
+            captureState = VoiceCaptureState.REVIEWING,
+            statusError = errorMessage,
+            draft = current.draft.copy(confirmed = false, errorMessage = errorMessage)
+        )
+    }
+
+    fun cancelListening(keepGuidedSelection: Boolean = true) {
+        finalTimeoutJob?.cancel()
+        finalTimeoutJob = null
+        finalizedRecordingIds.add(activeRecordingId)
+        activeRecordingId = ++recordingCounter
+        gateway.cancel()
+
+        val curDraft = _state.value.draft
+        _state.value = _state.value.copy(
+            captureState = VoiceCaptureState.IDLE,
+            rmsLevel = 0f,
+            draft = VoiceDraftState(
+                recordingId = activeRecordingId,
+                sessionId = activeSessionId,
+                turnRevision = activeTurnRevision,
+                expectedPhrase = if (keepGuidedSelection) curDraft.expectedPhrase else null,
+                expectedTranslationPt = if (keepGuidedSelection) curDraft.expectedTranslationPt else null
+            )
+        )
+    }
+
+    fun discardDraft(keepGuidedSelection: Boolean = true) {
+        cancelListening(keepGuidedSelection = keepGuidedSelection)
         _state.value = _state.value.copy(statusError = null)
     }
 
+    fun clearError() {
+        _state.value = _state.value.copy(
+            statusError = null,
+            captureState = if (_state.value.captureState == VoiceCaptureState.FAILED) {
+                VoiceCaptureState.IDLE
+            } else {
+                _state.value.captureState
+            }
+        )
+    }
+
     fun release() {
-        cancelListening()
-        runCatching { speechRecognizer?.destroy() }
-        speechRecognizer = null
+        cancelListening(keepGuidedSelection = false)
+        finalTimeoutJob?.cancel()
+        runCatching { gateway.destroy() }
         runCatching {
             tts?.stop()
             tts?.shutdown()
         }
         tts = null
+        scope.cancel()
+    }
+
+    private fun isCallbackCurrent(
+        recordingId: Long,
+        sessionId: String,
+        turnRevision: Int
+    ): Boolean {
+        if (recordingId != activeRecordingId) return false
+        if (sessionId != activeSessionId || turnRevision != activeTurnRevision) return false
+        if (recordingId in finalizedRecordingIds) return false
+        val st = _state.value.captureState
+        return st == VoiceCaptureState.LISTENING || st == VoiceCaptureState.PROCESSING
+    }
+
+    private fun resolveOrigin(expectedPhrase: String?, edited: Boolean): VoiceResponseOrigin = when {
+        edited -> VoiceResponseOrigin.EDITED_TRANSCRIPT
+        !expectedPhrase.isNullOrBlank() -> VoiceResponseOrigin.SPOKEN_WITH_GUIDED_REFERENCE
+        else -> VoiceResponseOrigin.SPOKEN_TRANSCRIPT
+    }
+
+    private fun errorMessageForCode(errorCode: Int): String = when (errorCode) {
+        SpeechRecognizer.ERROR_NO_MATCH,
+        SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
+            "Não ouvi nenhuma frase em inglês. Tente falar de novo ou use o teclado."
+        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
+            "Permissão de microfone necessária para falar."
+        SpeechRecognizer.ERROR_NETWORK,
+        SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
+            "Sem conexão para reconhecimento de voz. Use o teclado!"
+        else ->
+            "Não foi possível captar o áudio agora. Você pode digitar sua resposta."
+    }
+
+    companion object {
+        const val DEFAULT_FINAL_WAIT_TIMEOUT_MS = 1600L
+        const val MAX_HYPOTHESES = 5
     }
 }

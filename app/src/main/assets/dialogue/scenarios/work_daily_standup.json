@@ -91,7 +91,7 @@
     },
     {"id": "ask_help", "category": "help", "patterns": ["could you repeat that", "i do not understand", "help"], "requires": []},
     {"id": "reset", "category": "cancel", "patterns": ["start over", "reset my update"], "requires": []},
-    {"id": "confirm", "category": "normal", "patterns": ["yes", "thanks", "thanks devon", "all good", "sounds good", "that is all", "that is my update"], "requires": []}
+    {"id": "confirm", "category": "normal", "patterns": ["yes", "thanks", "thanks devon", "all good", "all good thanks devon", "sounds good", "that is all", "that is my update"], "requires": []}
   ],
   "nodes": [
     {

@@ -17,8 +17,8 @@
   },
   "entities": {
     "genre": {
-      "thriller": ["thriller", "mystery", "plot twist", "suspense"],
-      "comedy": ["comedy", "funny show", "sitcom", "funny movie"],
+      "thriller": ["awesome thriller", "thriller", "mystery", "plot twist", "suspense"],
+      "comedy": ["comedy series", "comedy", "funny show", "sitcom", "funny movie"],
       "scifi": ["sci-fi", "science fiction", "space series", "scifi"],
       "documentary": ["documentary", "docuseries", "true story"]
     },
@@ -31,19 +31,19 @@
     },
     "recharge": {
       "pasta_playlist": ["pasta", "playlist", "homemade pasta", "good food"],
-      "sunday_coffee": ["sunday morning", "coffee outdoors", "slow morning"],
+      "sunday_coffee": ["slow sunday morning", "sunday morning", "coffee outdoors", "slow morning"],
       "outdoors": ["outdoors", "hiking", "nature", "beach walk"],
       "quiet_night": ["quiet night", "sleep in", "relaxing at home", "nap"]
     }
   },
   "intents": [
     {"id": "greet", "category": "greeting", "patterns": ["hi nina", "hey nina", "hi", "hello"], "requires": []},
-    {"id": "recommend_show", "category": "normal", "patterns": ["i watched a {genre}", "i have been binge watching a {genre}", "i recommend a {genre}", "honestly a great {genre}", "totally worth it {genre}", "{genre}"], "requires": ["genre"]},
-    {"id": "share_hobby", "category": "normal", "patterns": ["in my free time i enjoy {hobby}", "i love {hobby}", "i really enjoy {hobby}", "i am into {hobby}", "{hobby}"], "requires": ["hobby"]},
-    {"id": "share_recharge", "category": "normal", "patterns": ["honestly {recharge}", "i love {recharge}", "my favorite is {recharge}", "nothing beats {recharge}", "{recharge}"], "requires": ["recharge"]},
+    {"id": "recommend_show", "category": "normal", "patterns": ["i watched a {genre}", "i watched an {genre}", "i watched an {genre} the {genre} was crazy", "honestly i have been binge watching a {genre}", "i have been binge watching a {genre}", "i recommend a {genre}", "honestly a great {genre}", "totally worth it {genre}", "{genre}"], "requires": ["genre"]},
+    {"id": "share_hobby", "category": "normal", "patterns": ["in my free time i really enjoy {hobby}", "in my free time i enjoy {hobby}", "personally i love {hobby}", "i love {hobby}", "i really enjoy {hobby}", "i am into {hobby}", "{hobby}"], "requires": ["hobby"]},
+    {"id": "share_recharge", "category": "normal", "patterns": ["honestly {recharge} and a good playlist", "honestly {recharge}", "i love {recharge}", "i love a {recharge}", "my favorite is {recharge}", "nothing beats {recharge}", "{recharge}"], "requires": ["recharge"]},
     {"id": "ask_help", "category": "help", "patterns": ["could you repeat that", "i do not understand", "help"], "requires": []},
     {"id": "reset", "category": "cancel", "patterns": ["start over"], "requires": []},
-    {"id": "confirm", "category": "normal", "patterns": ["yes", "for sure", "definitely", "i will let you know", "thanks", "thank you", "sounds great", "totally"], "requires": []}
+    {"id": "confirm", "category": "normal", "patterns": ["yes", "for sure", "for sure thanks nina", "definitely", "i will let you know", "thanks", "thank you", "sounds great", "totally"], "requires": []}
   ],
   "nodes": [
     {

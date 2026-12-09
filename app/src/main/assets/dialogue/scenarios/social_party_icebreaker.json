@@ -30,18 +30,18 @@
     },
     "music_reply": {
       "count_me_in": ["count me in", "love live music", "awesome", "i am in", "sounds awesome"],
-      "ask_style": ["what kind of band", "style of music", "what genre", "what band"],
+      "ask_style": ["what kind of band is it", "what kind of band", "style of music", "what genre", "what band"],
       "maybe": ["maybe", "let me check", "i might go", "sounds fun"]
     }
   },
   "intents": [
     {"id": "greet", "category": "greeting", "patterns": ["hi sam", "hey sam", "nice to meet you", "hi", "hello"], "requires": []},
-    {"id": "share_connection", "category": "normal", "patterns": ["we used to {connection}", "we met at {connection}", "we met in {connection}", "we are {connection}", "from {connection}", "{connection}"], "requires": ["connection"]},
-    {"id": "share_stay", "category": "normal", "patterns": ["i moved here {city_stay}", "i am {city_stay}", "i have lived here {city_stay}", "i was {city_stay}", "{city_stay}"], "requires": ["city_stay"]},
+    {"id": "share_connection", "category": "normal", "patterns": ["we used to {connection}", "we met at {connection}", "we met at an {connection}", "we met at an {connection} last year", "we met in {connection}", "we are {connection}", "from {connection}", "{connection}"], "requires": ["connection"]},
+    {"id": "share_stay", "category": "normal", "patterns": ["i moved here {city_stay}", "i moved here about {city_stay} ago", "about {city_stay} ago", "i am {city_stay}", "i have lived here {city_stay}", "i was {city_stay}", "{city_stay}"], "requires": ["city_stay"]},
     {"id": "react_music", "category": "normal", "patterns": ["{music_reply}", "that {music_reply}", "really cool {music_reply}"], "requires": ["music_reply"]},
     {"id": "ask_help", "category": "help", "patterns": ["could you repeat that", "i do not understand", "help"], "requires": []},
     {"id": "reset", "category": "cancel", "patterns": ["start over"], "requires": []},
-    {"id": "confirm", "category": "normal", "patterns": ["yes", "sure", "here is my instagram", "see you there", "thanks", "thank you", "sounds great", "no way"], "requires": []}
+    {"id": "confirm", "category": "normal", "patterns": ["yes", "sure", "here is my instagram", "see you there", "thanks", "thank you", "sounds great", "sounds great thanks sam", "no way"], "requires": []}
   ],
   "nodes": [
     {

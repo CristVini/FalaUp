@@ -20,11 +20,11 @@
       "sore_throat": ["sore throat", "throat hurts", "throat pain"],
       "fever": ["fever", "slight fever", "mild fever", "temperature"],
       "cough": ["cough", "coughing", "bad cough"],
-      "headache": ["headache", "body aches", "migraine", "head hurts"]
+      "headache": ["bad headache", "headache", "body aches", "migraine", "head hurts"]
     },
     "duration": {
       "today": ["today", "this morning", "few hours ago"],
-      "yesterday": ["yesterday", "last night", "since yesterday"],
+      "yesterday": ["since yesterday morning", "yesterday morning", "yesterday", "last night", "since yesterday"],
       "two_days": ["two days", "two days ago", "2 days", "three days", "couple of days"],
       "week": ["a week", "five days", "almost a week", "since monday"]
     },
@@ -43,7 +43,7 @@
     {"id": "ask_treatment", "category": "lateral_question", "patterns": ["what should i take", "do i need a prescription", "how often should i take this", "which medicine", "pharmacy"], "requires": []},
     {"id": "ask_help", "category": "help", "patterns": ["could you repeat that", "i do not understand", "help"], "requires": []},
     {"id": "reset", "category": "cancel", "patterns": ["start over", "reset"], "requires": []},
-    {"id": "confirm", "category": "normal", "patterns": ["yes", "got it", "thank you doctor", "thank you", "thanks", "that is clear", "sounds good", "understood"], "requires": []}
+    {"id": "confirm", "category": "normal", "patterns": ["yes", "got it", "got it thank you doctor", "thank you doctor", "thank you", "thanks", "that is clear", "sounds good", "understood"], "requires": []}
   ],
   "nodes": [
     {

@@ -109,6 +109,8 @@
         "actually make it a {seat}",
         "actually {seat}",
         "change my seat to {seat}",
+        "could i switch to a {seat}",
+        "could i switch to an {seat}",
         "switch to {seat}",
         "make it {seat}"
       ],

@@ -27,3 +27,4 @@ rootProject.name = "FalaUp"
 include(":app")
 include(":dialogue-core")
 include(":dialogue-cli")
+include(":game-economy-core")

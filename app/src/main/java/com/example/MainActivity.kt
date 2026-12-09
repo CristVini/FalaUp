@@ -63,11 +63,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ads.RewardedAdProviderFactory
 import com.example.data.GamificationRules
 import com.example.data.ProgressRepository
 import com.example.data.ScenarioCatalog
 import com.example.data.dialogue.AssetScenarioPackLoader
 import com.example.data.dialogue.DialogueSessionRepository
+import com.example.data.energy.EnergyRepository
 import com.example.data.local.FalaUpDatabase
 import com.falaup.dialogue.runtime.RuleBasedDialogueEngine
 import com.example.model.AppUniverse
@@ -75,8 +77,12 @@ import com.example.model.MainTab
 import com.example.model.Scenario
 import com.example.model.SessionSummaryRecord
 import com.example.model.XpBreakdown
+import com.example.ui.components.EnergyRechargeSheet
+import com.example.ui.components.EnergyRewardFeedback
 import com.example.ui.components.FloatingFluidNavDock
 import com.example.ui.components.FluidNavItem
+import com.example.ui.components.InsufficientEnergySheet
+import com.example.ui.components.LevelUpEnergyCelebration
 import com.example.ui.components.UniverseBackdrop
 import com.example.ui.components.UniversePickerDialog
 import com.example.ui.screens.BriefingScreen
@@ -90,6 +96,7 @@ import com.example.ui.theme.FalaUpTheme
 import com.example.ui.viewmodel.MainViewModel
 import com.example.ui.viewmodel.RoleplayViewModel
 import com.example.voice.VoiceController
+import kotlinx.coroutines.delay
 
 private sealed interface AppDestination {
     data object Shell : AppDestination
@@ -104,30 +111,35 @@ private sealed interface AppDestination {
 class MainActivity : ComponentActivity() {
 
     private lateinit var voiceController: VoiceController
+    private lateinit var energyRepository: EnergyRepository
     private lateinit var progressRepository: ProgressRepository
     private lateinit var packLoader: AssetScenarioPackLoader
     private lateinit var sessionRepository: DialogueSessionRepository
+    private var mainViewModelRef: MainViewModel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
         val db = FalaUpDatabase.getInstance(applicationContext)
-        progressRepository = ProgressRepository(db.dao())
+        energyRepository = EnergyRepository(db)
+        progressRepository = ProgressRepository(db, energyRepository)
         packLoader = AssetScenarioPackLoader(applicationContext.assets)
         val feedbackRegistry = runCatching { packLoader.loadFeedbackRegistry() }
             .getOrElse { com.falaup.dialogue.feedback.FeedbackRuleRegistry.defaultBuiltIn() }
         val dialogueEngine = RuleBasedDialogueEngine(feedbackRegistry)
-        sessionRepository = DialogueSessionRepository(db, dialogueEngine)
+        sessionRepository = DialogueSessionRepository(db, dialogueEngine, energyRepository)
+        val rewardedAdProvider = RewardedAdProviderFactory.create()
         voiceController = VoiceController(applicationContext)
 
         setContent {
             val mainViewModel: MainViewModel = viewModel(
-                factory = MainViewModel.Factory(progressRepository)
+                factory = MainViewModel.Factory(progressRepository, energyRepository, rewardedAdProvider)
             )
             val roleplayViewModel: RoleplayViewModel = viewModel(
                 factory = RoleplayViewModel.Factory(packLoader, sessionRepository)
             )
+            mainViewModelRef = mainViewModel
 
             FalaUpAppRoot(
                 mainViewModel = mainViewModel,
@@ -135,6 +147,11 @@ class MainActivity : ComponentActivity() {
                 voiceController = voiceController
             )
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        mainViewModelRef?.refreshEnergyState(showGainBanner = true)
     }
 
     override fun onStop() {
@@ -147,6 +164,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        mainViewModelRef = null
         if (::voiceController.isInitialized) {
             voiceController.release()
         }
@@ -180,6 +198,11 @@ private fun FalaUpAppRoot(
     val savedPhrases by mainViewModel.savedPhrases.collectAsStateWithLifecycle()
     val filterState by mainViewModel.filterState.collectAsStateWithLifecycle()
     val toastMessage by mainViewModel.toastMessage.collectAsStateWithLifecycle()
+    val energyWallet by mainViewModel.energyWallet.collectAsStateWithLifecycle()
+    val rewardedAdState by mainViewModel.rewardedAdState.collectAsStateWithLifecycle()
+    val energyFeedback by mainViewModel.energyFeedback.collectAsStateWithLifecycle()
+    val pendingLevelUp by mainViewModel.pendingLevelUp.collectAsStateWithLifecycle()
+    val missionCost by mainViewModel.missionCostDisplay.collectAsStateWithLifecycle()
     val roleplayState by roleplayViewModel.uiState.collectAsStateWithLifecycle()
     val activeDraft by roleplayViewModel.activeDraft.collectAsStateWithLifecycle()
     val voiceState by voiceController.state.collectAsStateWithLifecycle()
@@ -191,13 +214,40 @@ private fun FalaUpAppRoot(
     var activeTab by remember { mutableStateOf(MainTab.HOME) }
     var destination by remember { mutableStateOf<AppDestination>(AppDestination.Shell) }
     var showUniversePicker by remember { mutableStateOf(false) }
+    var showEnergySheet by remember { mutableStateOf(false) }
+    var insufficientCostToShow by remember { mutableStateOf<Int?>(null) }
+    var nowWallMs by remember { mutableStateOf(System.currentTimeMillis()) }
     val snackbarHostState = remember { SnackbarHostState() }
+
+    // Lightweight UI countdown tick ONLY when wallet is actively recharging
+    LaunchedEffect(energyWallet.isFull, energyWallet.nextRechargeAtMs) {
+        nowWallMs = System.currentTimeMillis()
+        val targetNext = energyWallet.nextRechargeAtMs
+        if (!energyWallet.isFull && targetNext != null) {
+            while (true) {
+                delay(1_000L)
+                val current = System.currentTimeMillis()
+                nowWallMs = current
+                if (current >= targetNext) {
+                    mainViewModel.refreshEnergyState(showGainBanner = destination !is AppDestination.Roleplay)
+                    break
+                }
+            }
+        }
+    }
 
     LaunchedEffect(toastMessage) {
         val msg = toastMessage
         if (msg != null) {
             snackbarHostState.showSnackbar(msg)
             mainViewModel.consumeToast()
+        }
+    }
+
+    LaunchedEffect(energyFeedback) {
+        if (energyFeedback != null) {
+            delay(3_500L)
+            mainViewModel.consumeEnergyFeedback()
         }
     }
 
@@ -263,6 +313,12 @@ private fun FalaUpAppRoot(
                                 dailyChallenge = mainViewModel.dailyChallenge,
                                 bestScores = bestScores,
                                 lastSession = sessions.firstOrNull(),
+                                energyWallet = energyWallet,
+                                nowWallMs = nowWallMs,
+                                onOpenEnergySheet = {
+                                    mainViewModel.prepareRewardedAd()
+                                    showEnergySheet = true
+                                },
                                 onOpenScenario = { scenario, isDaily ->
                                     destination = AppDestination.Briefing(scenario, isDaily)
                                 },
@@ -282,6 +338,13 @@ private fun FalaUpAppRoot(
                                 filterState = filterState,
                                 dailyChallengeId = mainViewModel.dailyChallenge.id,
                                 bestScores = bestScores,
+                                universe = profile.universe,
+                                energyWallet = energyWallet,
+                                nowWallMs = nowWallMs,
+                                onOpenEnergySheet = {
+                                    mainViewModel.prepareRewardedAd()
+                                    showEnergySheet = true
+                                },
                                 onSelectCategory = mainViewModel::selectCategoryFilter,
                                 onSelectLevel = mainViewModel::selectLevelFilter,
                                 onSearchChange = mainViewModel::updateSearchQuery,
@@ -314,6 +377,12 @@ private fun FalaUpAppRoot(
                             MainTab.PROFILE -> ProfileScreen(
                                 profile = profile,
                                 savedPhrasesCount = savedPhrases.size,
+                                energyWallet = energyWallet,
+                                nowWallMs = nowWallMs,
+                                onOpenEnergySheet = {
+                                    mainViewModel.prepareRewardedAd()
+                                    showEnergySheet = true
+                                },
                                 onUpdateName = mainViewModel::updateDisplayName,
                                 onUpdateUniverse = { chosen -> mainViewModel.updateUniverse(chosen) },
                                 onUpdateDailyGoal = mainViewModel::updateDailyGoal,
@@ -328,8 +397,17 @@ private fun FalaUpAppRoot(
                 }
 
                 is AppDestination.Briefing -> {
+                    val draftForScenario = activeDraft?.takeIf {
+                        it.scenarioId == dest.scenario.id && it.userTurnsCount > 0
+                    }
                     LaunchedEffect(dest.scenario.id) {
                         roleplayViewModel.checkActiveDraft(dest.scenario.id)
+                    }
+                    LaunchedEffect(dest.scenario.id, dest.isDailyChallenge, draftForScenario) {
+                        mainViewModel.refreshMissionCost(
+                            isDailyChallenge = dest.isDailyChallenge,
+                            hasResumableDraft = draftForScenario != null
+                        )
                     }
                     BriefingScreen(
                         scenario = dest.scenario,
@@ -337,7 +415,16 @@ private fun FalaUpAppRoot(
                         defaultAccent = profile.accent,
                         defaultSpeechRate = profile.speechRate,
                         speakingId = voiceState.speakingId,
-                        activeDraft = activeDraft?.takeIf { it.scenarioId == dest.scenario.id && it.userTurnsCount > 0 },
+                        activeDraft = draftForScenario,
+                        universe = profile.universe,
+                        energyWallet = energyWallet,
+                        missionCost = missionCost,
+                        nowWallMs = nowWallMs,
+                        isStartingSession = roleplayState.isSending,
+                        onOpenEnergySheet = {
+                            mainViewModel.prepareRewardedAd()
+                            showEnergySheet = true
+                        },
                         onSpeak = voiceController::speak,
                         onBack = {
                             voiceController.stopSpeaking()
@@ -352,9 +439,15 @@ private fun FalaUpAppRoot(
                                 initialSavedPhrasesLower = savedLowerSet,
                                 fallbackAccent = profile.accent,
                                 fallbackSpeechRate = profile.speechRate,
-                                isDailyChallenge = dest.isDailyChallenge
+                                isDailyChallenge = dest.isDailyChallenge,
+                                onResumed = {
+                                    destination = AppDestination.Roleplay
+                                },
+                                onResumeUnavailable = { msg ->
+                                    mainViewModel.showTransientMessage(msg)
+                                    mainViewModel.refreshMissionCost(dest.isDailyChallenge, false)
+                                }
                             )
-                            destination = AppDestination.Roleplay
                         },
                         onStartConversation = { chosenAccent, chosenRate ->
                             voiceController.stopSpeaking()
@@ -364,9 +457,18 @@ private fun FalaUpAppRoot(
                                 speechRate = chosenRate,
                                 autoPlayAudio = profile.autoPlayAudio,
                                 isDailyChallenge = dest.isDailyChallenge,
-                                initialSavedPhrasesLower = savedLowerSet
+                                initialSavedPhrasesLower = savedLowerSet,
+                                onStarted = {
+                                    destination = AppDestination.Roleplay
+                                },
+                                onInsufficientEnergy = { insufficient ->
+                                    mainViewModel.prepareRewardedAd()
+                                    insufficientCostToShow = insufficient.requiredCost
+                                },
+                                onPreCreationError = { msg ->
+                                    mainViewModel.showTransientMessage(msg)
+                                }
                             )
-                            destination = AppDestination.Roleplay
                         }
                     )
                 }
@@ -375,20 +477,59 @@ private fun FalaUpAppRoot(
                     RoleplayScreen(
                         uiState = roleplayState,
                         voiceState = voiceState,
-                        onSendText = { text, source -> roleplayViewModel.sendUserMessage(text, source) },
+                        onSendTypedMessage = roleplayViewModel::sendTypedAccessibilityMessage,
+                        onConfirmVoiceDraft = { _, matchResult ->
+                            val confirmed = voiceController.prepareSend()
+                            if (confirmed != null) {
+                                roleplayViewModel.confirmAndSendVoiceDraft(
+                                    draft = confirmed,
+                                    matchResult = matchResult,
+                                    onApplied = { voiceController.markSendSucceeded() },
+                                    onFailed = { errMsg -> voiceController.markSendFailed(errMsg) }
+                                )
+                            }
+                        },
+                        onEvaluateVoiceDraftMatch = roleplayViewModel::evaluateVoiceDraftMatch,
                         onRetryPendingTurn = roleplayViewModel::retryPendingTurn,
                         onInputTextChange = roleplayViewModel::setInputText,
                         onToggleInputMode = roleplayViewModel::toggleInputMode,
                         onSetInputMode = roleplayViewModel::setInputMode,
+                        onSwitchConversationMode = roleplayViewModel::switchConversationMode,
+                        onSelectGuidedPhrase = { phrase ->
+                            roleplayViewModel.selectGuidedPhrase(phrase)
+                            voiceController.selectGuidedReference(
+                                phraseEn = phrase?.english,
+                                translationPt = phrase?.portuguese,
+                                sessionId = roleplayState.sessionId,
+                                turnRevision = roleplayState.userTurnCount
+                            )
+                        },
+                        onToggleAssistedExamples = roleplayViewModel::toggleFullExamplesInAssisted,
                         onToggleSpeed = roleplayViewModel::toggleSpeechRate,
                         onToggleSuggestions = roleplayViewModel::toggleSuggestions,
                         onToggleTip = roleplayViewModel::toggleTipExpanded,
                         onToggleTranslation = roleplayViewModel::toggleTranslation,
                         onDismissCelebration = roleplayViewModel::dismissMissionCelebration,
                         onSpeak = voiceController::speak,
-                        onStartListening = voiceController::startListening,
-                        onStopListeningAndCommit = voiceController::stopListeningAndCommit,
-                        onCancelListening = voiceController::cancelListening,
+                        onStopSpeaking = voiceController::stopSpeaking,
+                        onSyncVoiceContext = voiceController::syncSessionTurnContext,
+                        onStartListening = { accent, sessionId, turnRev, exp, expPt, biasing ->
+                            voiceController.startListening(
+                                accent = accent,
+                                sessionId = sessionId,
+                                turnRevision = turnRev,
+                                expectedPhrase = exp,
+                                expectedTranslationPt = expPt,
+                                biasingPhrases = biasing
+                            )
+                        },
+                        onFinishListeningAndWaitForFinal = {
+                            voiceController.finishListeningAndWaitForFinal()
+                        },
+                        onCancelListening = { voiceController.cancelListening() },
+                        onDraftTextChange = voiceController::updateDraftText,
+                        onSelectAlternative = voiceController::selectAlternativeHypothesis,
+                        onDiscardVoiceDraft = { voiceController.discardDraft() },
                         onClearVoiceError = voiceController::clearError,
                         onSavePhrase = { en, pt, note, cat, src ->
                             mainViewModel.savePhrase(en, pt, note, cat, src)
@@ -397,14 +538,15 @@ private fun FalaUpAppRoot(
                         onConsumeAutoSpeak = roleplayViewModel::consumePendingAutoSpeak,
                         onFinishAndEvaluate = {
                             voiceController.stopSpeaking()
-                            voiceController.cancelListening()
-                            roleplayViewModel.finishAndEvaluate { record, breakdown ->
+                            voiceController.cancelListening(keepGuidedSelection = false)
+                            roleplayViewModel.finishAndEvaluate { record, breakdown, levelUpOutcome ->
+                                mainViewModel.onConfirmedLevelUp(levelUpOutcome)
                                 destination = AppDestination.Summary(record, breakdown)
                             }
                         },
                         onDiscardAndExit = {
                             voiceController.stopSpeaking()
-                            voiceController.cancelListening()
+                            voiceController.cancelListening(keepGuidedSelection = false)
                             roleplayViewModel.discardAndAbandonCurrentSession()
                             destination = AppDestination.Shell
                         }
@@ -445,6 +587,16 @@ private fun FalaUpAppRoot(
             }
             }
 
+            if (destination !is AppDestination.Roleplay) {
+                EnergyRewardFeedback(
+                    event = energyFeedback,
+                    universe = profile.universe,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 40.dp)
+                )
+            }
+
             if (destination !is AppDestination.Shell) {
                 SnackbarHost(
                     hostState = snackbarHostState,
@@ -466,6 +618,60 @@ private fun FalaUpAppRoot(
                         showUniversePicker = false
                     },
                     onDismiss = { showUniversePicker = false }
+                )
+            }
+
+            // Never display energy sheets or ads mid-conversation!
+            if (showEnergySheet && destination !is AppDestination.Roleplay) {
+                EnergyRechargeSheet(
+                    wallet = energyWallet,
+                    universe = profile.universe,
+                    nowWallMs = nowWallMs,
+                    adState = rewardedAdState,
+                    isDebugAdSimulation = mainViewModel.isDebugAdSimulation,
+                    onWatchRewardedAd = { mainViewModel.watchRewardedAd() },
+                    onPracticeVocabulary = {
+                        showEnergySheet = false
+                        mainViewModel.resetAdIfSafe()
+                        destination = AppDestination.Shell
+                        activeTab = MainTab.NOTEBOOK
+                    },
+                    onDismiss = {
+                        showEnergySheet = false
+                        mainViewModel.resetAdIfSafe()
+                    }
+                )
+            }
+
+            val insufficientCost = insufficientCostToShow
+            if (insufficientCost != null && destination !is AppDestination.Roleplay) {
+                InsufficientEnergySheet(
+                    wallet = energyWallet,
+                    universe = profile.universe,
+                    nowWallMs = nowWallMs,
+                    requiredCost = insufficientCost,
+                    adState = rewardedAdState,
+                    isDebugAdSimulation = mainViewModel.isDebugAdSimulation,
+                    onWatchRewardedAd = { mainViewModel.watchRewardedAd() },
+                    onPracticeVocabulary = {
+                        insufficientCostToShow = null
+                        mainViewModel.resetAdIfSafe()
+                        destination = AppDestination.Shell
+                        activeTab = MainTab.NOTEBOOK
+                    },
+                    onDismiss = {
+                        insufficientCostToShow = null
+                        mainViewModel.resetAdIfSafe()
+                    }
+                )
+            }
+
+            val levelUp = pendingLevelUp
+            if (levelUp != null && destination !is AppDestination.Roleplay) {
+                LevelUpEnergyCelebration(
+                    outcome = levelUp,
+                    universe = profile.universe,
+                    onDismiss = { mainViewModel.dismissLevelUpCelebration() }
                 )
             }
         }

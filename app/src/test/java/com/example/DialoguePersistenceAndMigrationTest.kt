@@ -152,7 +152,7 @@ class DialoguePersistenceAndMigrationTest {
         raw.close()
 
         val roomDb = Room.databaseBuilder(context, FalaUpDatabase::class.java, dbName)
-            .addMigrations(FalaUpDatabase.MIGRATION_2_3)
+            .addMigrations(FalaUpDatabase.MIGRATION_2_3, FalaUpDatabase.MIGRATION_3_4)
             .allowMainThreadQueries()
             .build()
 

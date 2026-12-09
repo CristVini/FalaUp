@@ -120,7 +120,8 @@ object IntentAndEntityMatcher {
     private val PROTECTED_TOKENS: Set<String> = setOf(
         "not", "no", "without", "never", "neither", "none", "anymore", "yes",
         "true", "false", "cancel", "change", "instead", "cash", "card",
-        "small", "large", "window", "aisle", "here", "there"
+        "small", "large", "window", "aisle", "here", "there", "toffee",
+        "latter", "later", "price", "prize", "suite", "sweet", "plane", "plain"
     )
 
     fun interpret(

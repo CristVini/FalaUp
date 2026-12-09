@@ -15,6 +15,7 @@ import com.example.model.AppUniverse
 import com.example.model.BadgeId
 import com.example.model.CefrLevel
 import com.example.model.ChatMessage
+import com.example.model.ConversationMode
 import com.example.model.RecommendedPhrase
 import com.example.model.Scenario
 import com.example.model.ScenarioCategory
@@ -43,6 +44,12 @@ import com.falaup.dialogue.contract.TurnErrorCode
 import com.falaup.dialogue.contract.TurnInput
 import com.falaup.dialogue.contract.TurnOutcome
 import com.falaup.dialogue.contract.TurnResult
+import com.example.data.energy.EnergyRepository
+import com.example.data.energy.LevelUpEnergyOutcome
+import com.falaup.economy.contract.EnergyFailureReason
+import com.falaup.economy.contract.EnergyResult
+import com.falaup.economy.contract.MissionTier
+import com.falaup.economy.contract.TimeSnapshot
 import com.falaup.dialogue.learning.PracticeType
 import com.falaup.dialogue.learning.ReviewScheduleItem
 import com.falaup.dialogue.learning.SpacedRepetition
@@ -71,8 +78,33 @@ data class LoadedDialogueSession(
     val accent: VoiceAccent,
     val speechRate: Float,
     val isDailyChallenge: Boolean,
-    val guidedModeRecommended: Boolean
+    val guidedModeRecommended: Boolean,
+    val conversationMode: ConversationMode = ConversationMode.defaultFor(
+        CefrLevel.fromNameOrDefault(scenario.level)
+    )
 )
+
+class InsufficientEnergyException(
+    val requiredCost: Int,
+    val currentBalance: Int,
+    val maxCapacity: Int,
+    message: String
+) : IllegalStateException(message)
+
+sealed interface StartMissionResult {
+    data class Started(
+        val session: LoadedDialogueSession,
+        val energyCharged: Int,
+        val isFreeDailyAttempt: Boolean
+    ) : StartMissionResult
+
+    data class InsufficientEnergy(
+        val requiredCost: Int,
+        val currentBalance: Int,
+        val maxCapacity: Int,
+        val nextRechargeAtMs: Long?
+    ) : StartMissionResult
+}
 
 sealed interface PersistedTurnOutcome {
     data class Applied(
@@ -94,7 +126,8 @@ data class CompletedSessionOutcome(
     val record: SessionSummaryRecord,
     val xpBreakdown: XpBreakdown,
     val report: SessionReport,
-    val wasAlreadyAwarded: Boolean
+    val wasAlreadyAwarded: Boolean,
+    val levelUpOutcome: LevelUpEnergyOutcome? = null
 )
 
 /**
@@ -110,7 +143,8 @@ data class CompletedSessionOutcome(
  */
 class DialogueSessionRepository(
     private val db: FalaUpDatabase,
-    private val engine: DialogueEngine
+    private val engine: DialogueEngine,
+    private val energyRepository: EnergyRepository = EnergyRepository(db)
 ) {
     private val dao = db.dao()
 
@@ -134,6 +168,25 @@ class DialogueSessionRepository(
         dao.updateDialogueSessionStatus(sessionId, SessionStatus.ABANDONED.name, nowMs)
     }
 
+    suspend fun updateSessionConversationMode(
+        sessionId: String,
+        mode: ConversationMode,
+        nowMs: Long = System.currentTimeMillis()
+    ) = db.withTransaction {
+        val row = dao.getDialogueSession(sessionId) ?: return@withTransaction
+        val decoded = decodeMessagesPayload(row.messagesJson)
+        if (decoded.conversationMode == mode) return@withTransaction
+        dao.updateDialogueSessionOptimistic(
+            sessionId = sessionId,
+            expectedRevision = row.revision,
+            newRevision = row.revision + 1,
+            snapshotJson = row.snapshotJson,
+            messagesJson = encodeMessagesPayload(decoded.messages, mode),
+            status = row.status,
+            updatedAtMs = nowMs
+        )
+    }
+
     suspend fun startNewSession(
         compiled: CompiledScenario,
         accent: VoiceAccent,
@@ -143,6 +196,40 @@ class DialogueSessionRepository(
         sessionId: String = UUID.randomUUID().toString(),
         nowMs: Long = System.currentTimeMillis()
     ): LoadedDialogueSession {
+        return when (
+            val res = startNewSessionWithEnergy(
+                compiled = compiled,
+                accent = accent,
+                speechRate = speechRate,
+                isDailyChallenge = isDailyChallenge,
+                tier = MissionTier.STANDARD,
+                seed = seed,
+                sessionId = sessionId,
+                nowMs = nowMs
+            )
+        ) {
+            is StartMissionResult.Started -> res.session
+            is StartMissionResult.InsufficientEnergy -> throw InsufficientEnergyException(
+                requiredCost = res.requiredCost,
+                currentBalance = res.currentBalance,
+                maxCapacity = res.maxCapacity,
+                message = "Energia insuficiente (${res.currentBalance}/${res.maxCapacity}) para iniciar missão."
+            )
+        }
+    }
+
+    suspend fun startNewSessionWithEnergy(
+        compiled: CompiledScenario,
+        accent: VoiceAccent,
+        speechRate: Float,
+        isDailyChallenge: Boolean,
+        tier: MissionTier = MissionTier.STANDARD,
+        seed: Long = UUID.randomUUID().mostSignificantBits xor System.nanoTime(),
+        sessionId: String = UUID.randomUUID().toString(),
+        nowMs: Long = System.currentTimeMillis()
+    ): StartMissionResult {
+        // Initialize runtime engine state BEFORE touching DB or wallet.
+        // Any pre-creation failure here leaves energy completely untouched.
         val startRes = engine.start(compiled, seed = seed, sessionId = sessionId)
         val openingMsg = ChatMessage(
             id = "open_$sessionId",
@@ -152,6 +239,7 @@ class DialogueSessionRepository(
             isSampleAi = false,
             timestampMs = nowMs
         )
+        val defaultMode = ConversationMode.defaultFor(CefrLevel.fromNameOrDefault(compiled.level))
         val initialMessages = listOf(openingMsg)
         val entity = DialogueSessionEntity(
             sessionId = sessionId,
@@ -160,7 +248,7 @@ class DialogueSessionRepository(
             engineVersion = EngineConstants.ENGINE_VERSION,
             seed = seed,
             snapshotJson = SessionSnapshotCodec.encodeState(startRes.state),
-            messagesJson = encodeMessages(initialMessages),
+            messagesJson = encodeMessagesPayload(initialMessages, defaultMode),
             status = startRes.state.status.name,
             revision = 1,
             isDailyChallenge = isDailyChallenge,
@@ -169,26 +257,56 @@ class DialogueSessionRepository(
             createdAtMs = nowMs,
             updatedAtMs = nowMs
         )
-        db.withTransaction {
-            // Abandon any older active draft for the same scenario to keep recovery unambiguous
-            val prev = dao.findLatestActiveSession(compiled.id)
-            if (prev != null && prev.sessionId != sessionId) {
-                dao.updateDialogueSessionStatus(prev.sessionId, SessionStatus.ABANDONED.name, nowMs)
+        val snapshot = TimeSnapshot(wallTimeMs = nowMs, monotonicMs = null)
+
+        return db.withTransaction {
+            val energyOutcome = energyRepository.consumeMissionEnergyInCurrentTransaction(
+                sessionId = sessionId,
+                scenarioId = compiled.id,
+                tier = tier,
+                isDailyChallenge = isDailyChallenge,
+                nowSnapshot = snapshot
+            )
+            when (energyOutcome) {
+                is EnergyResult.Failure -> {
+                    val wallet = dao.getEnergyWalletOnce()
+                    val required = energyRepository.policy.costForTier(tier, false)
+                    StartMissionResult.InsufficientEnergy(
+                        requiredCost = required,
+                        currentBalance = wallet?.balance ?: 0,
+                        maxCapacity = wallet?.maxCapacity ?: energyRepository.policy.initialCapacity,
+                        nextRechargeAtMs = wallet?.nextRechargeAtMs
+                    )
+                }
+                is EnergyResult.Success -> {
+                    val usage = energyOutcome.value
+                    // Abandon any older active draft for the same scenario to keep recovery unambiguous
+                    val prev = dao.findLatestActiveSession(compiled.id)
+                    if (prev != null && prev.sessionId != sessionId) {
+                        dao.updateDialogueSessionStatus(prev.sessionId, SessionStatus.ABANDONED.name, nowMs)
+                    }
+                    dao.insertDialogueSession(entity)
+                    val loaded = LoadedDialogueSession(
+                        sessionId = sessionId,
+                        revision = 1,
+                        scenario = compiled,
+                        engineState = startRes.state,
+                        messages = initialMessages,
+                        suggestions = startRes.suggestions.map { SuggestedReply(it.textEn, it.textPt) },
+                        accent = accent,
+                        speechRate = speechRate,
+                        isDailyChallenge = isDailyChallenge,
+                        guidedModeRecommended = false,
+                        conversationMode = defaultMode
+                    )
+                    StartMissionResult.Started(
+                        session = loaded,
+                        energyCharged = usage.energyCharged,
+                        isFreeDailyAttempt = usage.isFreeDailyAttempt
+                    )
+                }
             }
-            dao.insertDialogueSession(entity)
         }
-        return LoadedDialogueSession(
-            sessionId = sessionId,
-            revision = 1,
-            scenario = compiled,
-            engineState = startRes.state,
-            messages = initialMessages,
-            suggestions = startRes.suggestions.map { SuggestedReply(it.textEn, it.textPt) },
-            accent = accent,
-            speechRate = speechRate,
-            isDailyChallenge = isDailyChallenge,
-            guidedModeRecommended = false
-        )
     }
 
     suspend fun resumeSession(
@@ -200,7 +318,9 @@ class DialogueSessionRepository(
             return null
         }
         val state = SessionSnapshotCodec.decodeState(row.snapshotJson)
-        val messages = decodeMessages(row.messagesJson)
+        val decoded = decodeMessagesPayload(row.messagesJson)
+        val resolvedMode = decoded.conversationMode
+            ?: ConversationMode.defaultFor(CefrLevel.fromNameOrDefault(compiled.level))
         val node = compiled.nodes[state.nodeId]
         val suggestions = node?.suggestions?.map { SuggestedReply(it.textEn, it.textPt) }.orEmpty()
         return LoadedDialogueSession(
@@ -208,12 +328,13 @@ class DialogueSessionRepository(
             revision = row.revision,
             scenario = compiled,
             engineState = state,
-            messages = messages,
+            messages = decoded.messages,
             suggestions = suggestions,
             accent = VoiceAccent.fromNameOrDefault(row.accent),
             speechRate = row.speechRate,
             isDailyChallenge = row.isDailyChallenge,
-            guidedModeRecommended = state.consecutiveFailures >= 3
+            guidedModeRecommended = state.consecutiveFailures >= 3,
+            conversationMode = resolvedMode
         )
     }
 
@@ -221,7 +342,11 @@ class DialogueSessionRepository(
         sessionId: String,
         compiled: CompiledScenario,
         input: TurnInput,
-        nowMs: Long = System.currentTimeMillis()
+        nowMs: Long = System.currentTimeMillis(),
+        conversationModeOverride: ConversationMode? = null,
+        originalTranscript: String? = null,
+        alternatives: List<String> = emptyList(),
+        phraseMatchClassification: String? = null
     ): PersistedTurnOutcome = db.withTransaction {
         val row = dao.getDialogueSession(sessionId)
             ?: error("Sessão '$sessionId' não encontrada no banco local.")
@@ -242,19 +367,23 @@ class DialogueSessionRepository(
                 )
             }
             val persistedState = SessionSnapshotCodec.decodeState(row.snapshotJson)
-            val persistedMsgs = decodeMessages(row.messagesJson)
+            val decoded = decodeMessagesPayload(row.messagesJson)
+            val persistedMode = conversationModeOverride
+                ?: decoded.conversationMode
+                ?: ConversationMode.defaultFor(CefrLevel.fromNameOrDefault(compiled.level))
             val node = compiled.nodes[persistedState.nodeId]
             val loaded = LoadedDialogueSession(
                 sessionId = row.sessionId,
                 revision = row.revision,
                 scenario = compiled,
                 engineState = persistedState,
-                messages = persistedMsgs,
+                messages = decoded.messages,
                 suggestions = node?.suggestions?.map { SuggestedReply(it.textEn, it.textPt) }.orEmpty(),
                 accent = VoiceAccent.fromNameOrDefault(row.accent),
                 speechRate = row.speechRate,
                 isDailyChallenge = row.isDailyChallenge,
-                guidedModeRecommended = persistedState.consecutiveFailures >= 3
+                guidedModeRecommended = persistedState.consecutiveFailures >= 3,
+                conversationMode = persistedMode
             )
             // Reconstruct a minimal faithful TurnResult for the replayed response
             val stubResult = TurnResult(
@@ -286,7 +415,7 @@ class DialogueSessionRepository(
                 wasIdempotentReplay = true,
                 newlyAchievedTitlesPt = emptyList(),
                 newlyRevokedTitlesPt = emptyList(),
-                assistantMessage = persistedMsgs.lastOrNull { !it.isUser }
+                assistantMessage = decoded.messages.lastOrNull { !it.isUser }
             )
         }
 
@@ -301,7 +430,11 @@ class DialogueSessionRepository(
             )
         }
 
-        val currentMessages = decodeMessages(row.messagesJson)
+        val decodedCurrent = decodeMessagesPayload(row.messagesJson)
+        val currentMessages = decodedCurrent.messages
+        val activeMode = conversationModeOverride
+            ?: decodedCurrent.conversationMode
+            ?: ConversationMode.defaultFor(CefrLevel.fromNameOrDefault(compiled.level))
         val userTip = buildTurnTip(result.feedback, result.feedbackStatus)
         val userMsg = ChatMessage(
             id = "u_${input.turnId}",
@@ -340,7 +473,7 @@ class DialogueSessionRepository(
             expectedRevision = row.revision,
             newRevision = nextRev,
             snapshotJson = SessionSnapshotCodec.encodeState(result.state),
-            messagesJson = encodeMessages(updatedMessages),
+            messagesJson = encodeMessagesPayload(updatedMessages, activeMode),
             status = result.state.status.name,
             updatedAtMs = nowMs
         )
@@ -355,6 +488,14 @@ class DialogueSessionRepository(
             put("feedbackStatus", result.feedbackStatus.name)
             put("replyEn", replyTextEn)
             put("replyPt", replyTextPt)
+            put("conversationMode", activeMode.name)
+            put("usedGuidedReference", input.usedGuidedReference)
+            if (!input.expectedPhrase.isNullOrBlank()) put("expectedPhrase", input.expectedPhrase)
+            if (!originalTranscript.isNullOrBlank()) put("originalTranscript", originalTranscript)
+            if (alternatives.isNotEmpty()) put("alternatives", JSONArray(alternatives))
+            if (!phraseMatchClassification.isNullOrBlank()) {
+                put("phraseMatchClassification", phraseMatchClassification)
+            }
         }.toString()
 
         dao.insertDialogueTurn(
@@ -374,7 +515,9 @@ class DialogueSessionRepository(
         // Persist learning evidence & update deterministic spaced-repetition schedule
         val todayEpochDay = nowMs / MILLIS_PER_DAY
         val evidenceRows = ArrayList<LearningEvidenceEntity>()
-        val autonomousTurn = input.source != InputSource.SUGGESTED
+        val autonomousTurn = !input.usedGuidedReference &&
+            input.source != InputSource.SUGGESTED &&
+            input.source != InputSource.GUIDED_SPOKEN
         val practiceType = if (autonomousTurn) PracticeType.INDEPENDENT_USE else PracticeType.GUIDED_SELECTION
 
         for (ev in result.events) {
@@ -449,7 +592,8 @@ class DialogueSessionRepository(
             accent = VoiceAccent.fromNameOrDefault(row.accent),
             speechRate = row.speechRate,
             isDailyChallenge = row.isDailyChallenge,
-            guidedModeRecommended = result.guidedModeRecommended
+            guidedModeRecommended = result.guidedModeRecommended,
+            conversationMode = activeMode
         )
         PersistedTurnOutcome.Applied(
             session = loaded,
@@ -567,9 +711,16 @@ class DialogueSessionRepository(
             catalog = ScenarioCatalog.all
         )
 
+        val snapshot = TimeSnapshot(wallTimeMs = nowMs, monotonicMs = null)
+        energyRepository.ensureWalletInitializedInCurrentTransaction(snapshot)
+
+        val levelBefore = GamificationRules.computeLevel(currentProfile.xpTotal).level
+        val nextXpTotal = currentProfile.xpTotal + xpBreakdown.totalXp
+        val levelAfter = GamificationRules.computeLevel(nextXpTotal).level
+
         dao.upsertProfile(
             currentEntity.copy(
-                xpTotal = currentProfile.xpTotal + xpBreakdown.totalXp,
+                xpTotal = nextXpTotal,
                 currentStreak = nextStreak,
                 longestStreak = nextLongest,
                 lastPracticeDate = if (report.validTurns > 0) today else currentProfile.lastPracticeDate,
@@ -580,6 +731,16 @@ class DialogueSessionRepository(
                 completedScenarioIdsCsv = nextCompletedIds.joinToString(",")
             )
         )
+
+        val levelUpOutcome = if (levelAfter > levelBefore) {
+            energyRepository.applyLevelUpInCurrentTransaction(
+                levelBefore = levelBefore,
+                levelAfter = levelAfter,
+                idempotencyKey = "level_up:$sessionRewardKey:$levelAfter",
+                reason = "session_completion_level_up",
+                nowSnapshot = snapshot
+            )
+        } else null
 
         val finalSessionStatus = if (isIncomplete) SessionStatus.ABANDONED else SessionStatus.COMPLETED
         dao.updateDialogueSessionStatus(sessionId, finalSessionStatus.name, nowMs)
@@ -636,7 +797,8 @@ class DialogueSessionRepository(
             record = entity.copy(id = insertedId).toDomain(),
             xpBreakdown = xpBreakdown,
             report = report,
-            wasAlreadyAwarded = false
+            wasAlreadyAwarded = false,
+            levelUpOutcome = levelUpOutcome
         )
     }
 
@@ -730,7 +892,15 @@ class DialogueSessionRepository(
                 "Missão concluída! Revise abaixo os ${report.grammarIssueCount} ponto(s) gramatical(is) sinalizado(s) com exemplo corrigido."
         }
 
-        private fun encodeMessages(messages: List<ChatMessage>): String {
+        private data class DecodedMessagesPayload(
+            val messages: List<ChatMessage>,
+            val conversationMode: ConversationMode?
+        )
+
+        private fun encodeMessagesPayload(
+            messages: List<ChatMessage>,
+            conversationMode: ConversationMode?
+        ): String {
             val arr = JSONArray()
             for (m in messages) {
                 arr.put(
@@ -755,11 +925,29 @@ class DialogueSessionRepository(
                     }
                 )
             }
-            return arr.toString()
+            return JSONObject().apply {
+                put("version", 2)
+                if (conversationMode != null) put("conversationMode", conversationMode.name)
+                put("messages", arr)
+            }.toString()
         }
 
-        private fun decodeMessages(raw: String): List<ChatMessage> = runCatching {
-            val arr = JSONArray(raw)
+        private fun decodeMessagesPayload(raw: String): DecodedMessagesPayload = runCatching {
+            val trimmed = raw.trim()
+            if (trimmed.startsWith("{")) {
+                val obj = JSONObject(trimmed)
+                val mode = ConversationMode.fromNameOrNull(
+                    obj.optString("conversationMode").takeIf { it.isNotBlank() }
+                )
+                val arr = obj.optJSONArray("messages") ?: JSONArray()
+                DecodedMessagesPayload(decodeMessagesArray(arr), mode)
+            } else {
+                val arr = JSONArray(trimmed)
+                DecodedMessagesPayload(decodeMessagesArray(arr), null)
+            }
+        }.getOrDefault(DecodedMessagesPayload(emptyList(), null))
+
+        private fun decodeMessagesArray(arr: JSONArray): List<ChatMessage> =
             List(arr.length()) { i ->
                 val o = arr.getJSONObject(i)
                 val tipObj = o.optJSONObject("tip")
@@ -783,7 +971,6 @@ class DialogueSessionRepository(
                     timestampMs = o.optLong("timestampMs", 0L)
                 )
             }
-        }.getOrDefault(emptyList())
 
         private fun encodeCorrections(items: List<SessionCorrection>): String {
             val arr = JSONArray()

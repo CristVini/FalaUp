@@ -17,30 +17,30 @@
   },
   "entities": {
     "asked_utilities": {
-      "all_utilities": ["utilities", "bills", "included in the rent", "bills are separate"],
+      "all_utilities": ["utilities", "bills", "included in the rent"],
       "internet": ["wifi", "wi-fi", "internet", "electricity"],
       "heating": ["water", "heating", "gas"]
     },
     "asked_area": {
-      "transit": ["subway", "metro", "bus", "station", "commute", "public transit"],
-      "quietness": ["quiet", "noise", "noisy", "safe", "neighborhood", "peaceful"],
+      "transit": ["subway station", "subway", "metro", "bus", "station", "commute", "public transit"],
+      "quietness": ["neighborhood quiet", "quiet", "noise", "noisy", "safe", "neighborhood", "peaceful"],
       "groceries": ["grocery", "supermarket", "walking distance", "stores"]
     },
     "asked_lease": {
       "duration_deposit": ["lease", "deposit", "security deposit", "contract", "minimum lease"],
-      "move_in": ["move in", "move-in", "earliest date", "available"],
+      "move_in": ["earliest move in date", "move in date", "move in", "move-in", "earliest date", "available"],
       "application": ["apply", "application", "documents", "paperwork"]
     }
   },
   "intents": [
     {"id": "greet", "category": "greeting", "patterns": ["hi", "hello", "nice to meet you", "thanks for showing me"], "requires": []},
     {"id": "check_utilities", "category": "normal", "patterns": ["are {asked_utilities} included", "which {asked_utilities} are separate", "what about {asked_utilities}", "is {asked_utilities} included", "{asked_utilities}"], "requires": ["asked_utilities"]},
-    {"id": "check_area", "category": "normal", "patterns": ["how is the {asked_area}", "how far is the {asked_area}", "is it {asked_area}", "what about {asked_area}", "any {asked_area} nearby", "{asked_area}"], "requires": ["asked_area"]},
-    {"id": "check_lease", "category": "normal", "patterns": ["what is the {asked_lease}", "how long is the {asked_lease}", "when can i {asked_lease}", "how do i {asked_lease}", "tell me about the {asked_lease}", "{asked_lease}"], "requires": ["asked_lease"]},
+    {"id": "check_area", "category": "normal", "patterns": ["how is the {asked_area}", "how far is the {asked_area}", "how far is the nearest {asked_area}", "is the {asked_area} at night", "is it {asked_area}", "what about {asked_area}", "any {asked_area} nearby", "{asked_area}"], "requires": ["asked_area"]},
+    {"id": "check_lease", "category": "normal", "patterns": ["what is the {asked_lease}", "when is the {asked_lease}", "how long is the {asked_lease}", "when can i {asked_lease}", "how do i {asked_lease}", "tell me about the {asked_lease}", "{asked_lease}"], "requires": ["asked_lease"]},
     {"id": "ask_pets", "category": "lateral_question", "patterns": ["are pets allowed", "can i have a dog", "can i have a cat", "pet friendly"], "requires": []},
     {"id": "ask_help", "category": "help", "patterns": ["could you repeat that", "i do not understand", "help"], "requires": []},
     {"id": "reset", "category": "cancel", "patterns": ["start over", "reset"], "requires": []},
-    {"id": "confirm", "category": "normal", "patterns": ["yes", "please send the link", "sounds great", "i would like to apply", "thank you", "thanks", "perfect"], "requires": []}
+    {"id": "confirm", "category": "normal", "patterns": ["yes", "please send the link", "sounds great", "sounds great i would like to apply", "i would like to apply", "thank you", "thanks", "perfect"], "requires": []}
   ],
   "nodes": [
     {

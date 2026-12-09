@@ -59,12 +59,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.GamificationRules
+import com.example.data.energy.EnergyWalletUiState
 import com.example.model.AppUniverse
 import com.example.model.BadgeId
 import com.example.model.CefrLevel
 import com.example.model.ThemePreference
 import com.example.model.UserProfile
 import com.example.model.VoiceAccent
+import com.example.ui.components.EnergyMeter
+import com.example.ui.components.RechargeCountdown
 import com.example.ui.components.TactileCard
 import com.example.ui.components.UniverseMascot
 import com.example.ui.components.UniverseOptionCard
@@ -74,6 +77,9 @@ import com.example.ui.theme.FalaUpThemeTokens
 fun ProfileScreen(
     profile: UserProfile,
     savedPhrasesCount: Int,
+    energyWallet: EnergyWalletUiState = EnergyWalletUiState(),
+    nowWallMs: Long = System.currentTimeMillis(),
+    onOpenEnergySheet: () -> Unit = {},
     onUpdateName: (String) -> Unit,
     onUpdateUniverse: (AppUniverse) -> Unit,
     onUpdateDailyGoal: (Int) -> Unit,
@@ -183,6 +189,34 @@ fun ProfileScreen(
                         .height(8.dp)
                         .clip(RoundedCornerShape(50))
                 )
+            }
+        }
+
+        // Energy Capacity & Progression Card
+        item {
+            TactileCard(
+                onClick = onOpenEnergySheet,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("profile_energy_card")
+            ) {
+                EnergyMeter(
+                    balance = energyWallet.balance,
+                    maxCapacity = energyWallet.maxCapacity,
+                    universe = profile.universe
+                )
+                Spacer(Modifier.height(8.dp))
+                RechargeCountdown(wallet = energyWallet, nowWallMs = nowWallMs)
+                val nextLevelCap = energyWallet.nextLevelMaxCapacity()
+                if (nextLevelCap != null && levelInfo.level < GamificationRules.maxLevel) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "Nível ${levelInfo.level + 1}: capacidade máxima sobe para $nextLevelCap (+1 energia)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.testTag("profile_energy_next_cap")
+                    )
+                }
             }
         }
 

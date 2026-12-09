@@ -201,6 +201,41 @@ enum class InputMode {
     VOICE, TEXT
 }
 
+enum class ConversationMode(
+    val labelPt: String,
+    val shortLabelPt: String,
+    val supportRank: Int
+) {
+    GUIDED(
+        labelPt = "Modo Guiado",
+        shortLabelPt = "Guiado",
+        supportRank = 2
+    ),
+    ASSISTED(
+        labelPt = "Modo Assistido",
+        shortLabelPt = "Assistido",
+        supportRank = 1
+    ),
+    FREE(
+        labelPt = "Modo Livre",
+        shortLabelPt = "Livre",
+        supportRank = 0
+    );
+
+    fun canSwitchTo(target: ConversationMode): Boolean = target != this
+
+    companion object {
+        fun defaultFor(level: CefrLevel): ConversationMode = when (level) {
+            CefrLevel.A1_A2 -> GUIDED
+            CefrLevel.B1_B2 -> ASSISTED
+            CefrLevel.C1 -> FREE
+        }
+
+        fun fromNameOrNull(name: String?): ConversationMode? =
+            entries.firstOrNull { it.name == name }
+    }
+}
+
 data class WarmupPhrase(
     val english: String,
     val portuguese: String

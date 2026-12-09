@@ -12,7 +12,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,8 +23,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -34,25 +31,15 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Keyboard
-import androidx.compose.material.icons.rounded.Lightbulb
-import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -60,8 +47,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -81,43 +66,63 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.R
+import com.example.model.ConversationMode
 import com.example.model.InputMode
 import com.example.model.ScenarioCategory
+import com.example.model.SuggestedReply
 import com.example.model.VoiceAccent
 import com.example.ui.components.FirebaseAiNoticeBanner
 import com.example.ui.components.PersonaAvatar
 import com.example.ui.components.TactileButton
 import com.example.ui.components.TactileCard
-import com.example.ui.components.VoiceWaveform
 import com.example.ui.components.categoryAccentColor
+import com.example.ui.theme.FalaUpThemeTokens
 import com.example.ui.viewmodel.RoleplayUiState
+import com.example.voice.VoiceCaptureState
+import com.example.voice.VoiceDraftState
 import com.example.voice.VoiceUiState
-import com.falaup.dialogue.contract.InputSource
+import com.falaup.dialogue.language.GuidedPhraseMatchResult
 import kotlinx.coroutines.delay
 
 @Composable
 fun RoleplayScreen(
     uiState: RoleplayUiState,
     voiceState: VoiceUiState,
-    onSendText: (String, InputSource) -> Unit,
+    onSendTypedMessage: (String) -> Unit,
+    onConfirmVoiceDraft: (VoiceDraftState, GuidedPhraseMatchResult?) -> Unit,
+    onEvaluateVoiceDraftMatch: (VoiceDraftState) -> GuidedPhraseMatchResult?,
     onRetryPendingTurn: () -> Unit = {},
     onInputTextChange: (String) -> Unit,
     onToggleInputMode: () -> Unit,
     onSetInputMode: (InputMode) -> Unit,
+    onSwitchConversationMode: (ConversationMode) -> Unit,
+    onSelectGuidedPhrase: (SuggestedReply?) -> Unit,
+    onToggleAssistedExamples: () -> Unit,
     onToggleSpeed: () -> Unit,
     onToggleSuggestions: () -> Unit,
     onToggleTip: (String) -> Unit,
     onToggleTranslation: (String) -> Unit,
     onDismissCelebration: () -> Unit,
     onSpeak: (id: String, text: String, accent: VoiceAccent, rate: Float) -> Unit,
-    onStartListening: (VoiceAccent, (String) -> Unit) -> Unit,
-    onStopListeningAndCommit: () -> Unit,
+    onStopSpeaking: () -> Unit,
+    onSyncVoiceContext: (sessionId: String, turnRevision: Int) -> Unit,
+    onStartListening: (
+        accent: VoiceAccent,
+        sessionId: String,
+        turnRevision: Int,
+        expectedPhrase: String?,
+        expectedTranslationPt: String?,
+        biasingPhrases: List<String>
+    ) -> Unit,
+    onFinishListeningAndWaitForFinal: () -> Unit,
     onCancelListening: () -> Unit,
+    onDraftTextChange: (String) -> Unit,
+    onSelectAlternative: (String) -> Unit,
+    onDiscardVoiceDraft: () -> Unit,
     onClearVoiceError: () -> Unit,
     onSavePhrase: (english: String, portuguese: String, notePt: String, category: ScenarioCategory, sourceTitle: String) -> Unit,
     onConsumeAutoSpeak: () -> Unit,
@@ -131,6 +136,58 @@ fun RoleplayScreen(
     var showExitDialog by remember { mutableStateOf(false) }
     var micPermissionDeniedBanner by remember { mutableStateOf(false) }
 
+    val startVoiceCapture = {
+        onStopSpeaking()
+        onClearVoiceError()
+        val ref = uiState.selectedGuidedPhrase
+        val biasing = buildList {
+            if (ref != null) add(ref.english)
+            uiState.currentSuggestions.forEach { add(it.english) }
+        }
+        onStartListening(
+            uiState.accent,
+            uiState.sessionId,
+            uiState.userTurnCount,
+            ref?.english,
+            ref?.portuguese,
+            biasing
+        )
+    }
+
+    val requestStartCaptureWithPermission = {
+        onClearVoiceError()
+        val hasPerm = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+        if (hasPerm) {
+            micPermissionDeniedBanner = false
+            startVoiceCapture()
+        } else {
+            // Will launch runtime permission dialog; handled below cleanly
+            true
+        }
+        hasPerm
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            micPermissionDeniedBanner = false
+            startVoiceCapture()
+        } else {
+            micPermissionDeniedBanner = true
+            onSetInputMode(InputMode.TEXT)
+        }
+    }
+
+    val triggerMicCapture = {
+        if (!requestStartCaptureWithPermission()) {
+            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
     val requestExit = {
         onCancelListening()
         if (uiState.userTurnCount > 0) {
@@ -141,22 +198,19 @@ fun RoleplayScreen(
     }
     BackHandler(onBack = requestExit)
 
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            micPermissionDeniedBanner = false
-            onStartListening(uiState.accent) { spoken -> onSendText(spoken, InputSource.TRANSCRIBED) }
-        } else {
-            micPermissionDeniedBanner = true
-            onSetInputMode(InputMode.TEXT)
+    // Bind VoiceController strictly to active session and turn revision
+    LaunchedEffect(uiState.sessionId, uiState.userTurnCount) {
+        if (uiState.sessionId.isNotBlank()) {
+            onSyncVoiceContext(uiState.sessionId, uiState.userTurnCount)
         }
     }
 
-    // Auto-speak opening / AI reply
-    LaunchedEffect(uiState.pendingAutoSpeakMessage?.id, voiceState.ttsReady) {
+    // Auto-speak opening / AI reply ONLY when microphone is not capturing or processing
+    LaunchedEffect(uiState.pendingAutoSpeakMessage?.id, voiceState.ttsReady, voiceState.captureState) {
         val pending = uiState.pendingAutoSpeakMessage
-        if (pending != null && voiceState.ttsReady) {
+        val canSpeak = voiceState.captureState != VoiceCaptureState.LISTENING &&
+            voiceState.captureState != VoiceCaptureState.PROCESSING
+        if (pending != null && voiceState.ttsReady && canSpeak) {
             onSpeak(pending.id, pending.textEn, uiState.accent, uiState.speechRate)
             onConsumeAutoSpeak()
         }
@@ -175,6 +229,22 @@ fun RoleplayScreen(
         if (uiState.missionCelebrationText != null) {
             delay(2800L)
             onDismissCelebration()
+        }
+    }
+
+    val reviewMatchResult = remember(
+        voiceState.captureState,
+        voiceState.draft.editedText,
+        voiceState.draft.expectedPhrase,
+        voiceState.draft.isPartialFallback,
+        uiState.currentNodeId
+    ) {
+        if (voiceState.captureState == VoiceCaptureState.REVIEWING ||
+            voiceState.captureState == VoiceCaptureState.SENDING
+        ) {
+            onEvaluateVoiceDraftMatch(voiceState.draft)
+        } else {
+            null
         }
     }
 
@@ -234,7 +304,9 @@ fun RoleplayScreen(
                             }
                             IconButton(
                                 onClick = onToggleSpeed,
-                                modifier = Modifier.testTag("roleplay_speed_button")
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("roleplay_speed_button")
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Icon(
@@ -261,7 +333,7 @@ fun RoleplayScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                                 modifier = Modifier
-                                    .height(40.dp)
+                                    .height(48.dp)
                                     .testTag("roleplay_finish_button")
                             ) {
                                 Text(
@@ -369,37 +441,36 @@ fun RoleplayScreen(
                     uiState = uiState,
                     voiceState = voiceState,
                     micDenied = micPermissionDeniedBanner,
+                    matchResult = reviewMatchResult,
+                    onSwitchConversationMode = onSwitchConversationMode,
+                    onSelectGuidedPhrase = onSelectGuidedPhrase,
+                    onToggleAssistedExamples = onToggleAssistedExamples,
                     onToggleSuggestions = onToggleSuggestions,
-                    onSpeakSuggestion = { id, text ->
-                        onSpeak(id, text, uiState.accent, uiState.speechRate)
-                    },
-                    onUseSuggestion = { text -> onSendText(text, InputSource.SUGGESTED) },
+                    onSpeakText = onSpeak,
                     onInputTextChange = onInputTextChange,
-                    onSendText = { onSendText(uiState.inputText, InputSource.TYPED) },
+                    onSendTypedText = { onSendTypedMessage(uiState.inputText) },
                     onToggleInputMode = {
                         onCancelListening()
                         onClearVoiceError()
                         onToggleInputMode()
                     },
-                    onMicClick = {
+                    onOpenKeyboardForGuided = { ref ->
+                        onCancelListening()
                         onClearVoiceError()
-                        if (voiceState.isListening) {
-                            onStopListeningAndCommit()
-                        } else {
-                            val hasPerm = ContextCompat.checkSelfPermission(
-                                context,
-                                Manifest.permission.RECORD_AUDIO
-                            ) == PackageManager.PERMISSION_GRANTED
-                            if (hasPerm) {
-                                onStartListening(uiState.accent) { spoken ->
-                                    onSendText(spoken, InputSource.TRANSCRIBED)
-                                }
-                            } else {
-                                permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                            }
+                        if (ref != null) {
+                            onSelectGuidedPhrase(ref)
+                            onInputTextChange(ref.english)
                         }
+                        onSetInputMode(InputMode.TEXT)
                     },
-                    onCancelListening = onCancelListening
+                    onStartRecording = triggerMicCapture,
+                    onStopCaptureAndProcess = onFinishListeningAndWaitForFinal,
+                    onCancelListening = onCancelListening,
+                    onDraftTextChange = onDraftTextChange,
+                    onSelectAlternative = onSelectAlternative,
+                    onConfirmVoiceDraft = onConfirmVoiceDraft,
+                    onRetryRecording = triggerMicCapture,
+                    onDiscardVoiceDraft = onDiscardVoiceDraft
                 )
             }
         ) { innerPadding ->
@@ -548,13 +619,13 @@ fun RoleplayScreen(
                                     borderColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f)
                                 ) {
                                     Text(
-                                        text = "Diálogo concluído! 🎉",
+                                        text = "Diálogo concluído!",
                                         style = MaterialTheme.typography.titleMedium,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Spacer(Modifier.height(4.dp))
                                     Text(
-                                        text = "Você pode continuar conversando ou encerrar agora para receber sua nota, dicas e XP.",
+                                        text = "Você pode continuar conversando ou encerrar agora para receber seu resumo e XP.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -563,7 +634,7 @@ fun RoleplayScreen(
                                         text = stringResource(R.string.roleplay_exit_evaluate),
                                         onClick = onFinishAndEvaluate,
                                         containerColor = MaterialTheme.colorScheme.secondary,
-                                        ledgeColor = com.example.ui.theme.FalaUpThemeTokens.colors.secondaryLedge,
+                                        ledgeColor = FalaUpThemeTokens.colors.secondaryLedge,
                                         height = 48.dp,
                                         modifier = Modifier.testTag("roleplay_wrapup_evaluate_btn")
                                     )
@@ -572,7 +643,10 @@ fun RoleplayScreen(
                         }
                     }
 
-                    if (uiState.guidedModeRecommended && !uiState.isSessionFinished) {
+                    if (uiState.guidedModeRecommended &&
+                        !uiState.isSessionFinished &&
+                        uiState.conversationMode != ConversationMode.GUIDED
+                    ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -589,6 +663,9 @@ fun RoleplayScreen(
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.weight(1f)
                             )
+                            TextButton(onClick = { onSwitchConversationMode(ConversationMode.GUIDED) }) {
+                                Text("Ativar Guiado")
+                            }
                             TextButton(onClick = onFinishAndEvaluate) {
                                 Text("Encerrar")
                             }
@@ -683,311 +760,5 @@ fun RoleplayScreen(
                 }
             }
         )
-    }
-}
-
-@Composable
-private fun RoleplayBottomComposer(
-    uiState: RoleplayUiState,
-    voiceState: VoiceUiState,
-    micDenied: Boolean,
-    onToggleSuggestions: () -> Unit,
-    onSpeakSuggestion: (String, String) -> Unit,
-    onUseSuggestion: (String) -> Unit,
-    onInputTextChange: (String) -> Unit,
-    onSendText: () -> Unit,
-    onToggleInputMode: () -> Unit,
-    onMicClick: () -> Unit,
-    onCancelListening: () -> Unit
-) {
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 4.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            // Collapsible "Ideias do que falar" tray
-            AnimatedVisibility(
-                visible = uiState.showSuggestions && uiState.currentSuggestions.isNotEmpty(),
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
-                        .padding(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.roleplay_ideas_subtitle),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    uiState.currentSuggestions.forEachIndexed { idx, idea ->
-                        val ideaId = "idea_${uiState.messages.size}_$idx"
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(MaterialTheme.colorScheme.surface)
-                                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
-                                .clickable { onUseSuggestion(idea.english) }
-                                .padding(horizontal = 8.dp, vertical = 8.dp)
-                                .testTag("suggestion_item_$idx"),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            IconButton(
-                                onClick = { onSpeakSuggestion(ideaId, idea.english) },
-                                modifier = Modifier.size(48.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                    contentDescription = stringResource(R.string.cd_play_audio),
-                                    tint = MaterialTheme.colorScheme.tertiary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = idea.english,
-                                    style = MaterialTheme.typography.titleSmall
-                                )
-                                Text(
-                                    text = idea.portuguese,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Text(
-                                text = stringResource(R.string.roleplay_use_idea),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Ideas chip + optional voice status alert
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(
-                            if (uiState.showSuggestions) MaterialTheme.colorScheme.secondaryContainer
-                            else MaterialTheme.colorScheme.surfaceVariant
-                        )
-                        .clickable(onClick = onToggleSuggestions)
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .testTag("roleplay_ideas_button"),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Lightbulb,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = stringResource(R.string.roleplay_ideas_btn),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-
-                Text(
-                    text = if (uiState.inputMode == InputMode.VOICE) "Modo voz" else "Modo texto",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            val voiceNotice = when {
-                micDenied -> stringResource(R.string.roleplay_mic_denied)
-                voiceState.statusError != null -> voiceState.statusError
-                else -> null
-            }
-            if (voiceNotice != null) {
-                Text(
-                    text = voiceNotice,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-
-            if (uiState.inputMode == InputMode.VOICE) {
-                if (voiceState.isListening) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        VoiceWaveform(
-                            rmsLevel = voiceState.rmsLevel,
-                            isListening = true,
-                            barColor = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .fillMaxWidth(0.7f)
-                                .height(28.dp)
-                        )
-                        Text(
-                            text = voiceState.partialTranscript.ifBlank {
-                                stringResource(R.string.roleplay_mic_listening)
-                            },
-                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    if (voiceState.isListening) {
-                        IconButton(
-                            onClick = onCancelListening,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.errorContainer)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = stringResource(R.string.cd_close),
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    } else {
-                        Spacer(Modifier.size(48.dp))
-                    }
-
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (voiceState.isListening) MaterialTheme.colorScheme.error
-                                    else MaterialTheme.colorScheme.primary
-                                )
-                                .clickable(enabled = !uiState.isSending, onClick = onMicClick)
-                                .testTag("roleplay_mic_button"),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = if (voiceState.isListening) Icons.Rounded.Stop else Icons.Rounded.Mic,
-                                contentDescription = stringResource(R.string.cd_mic),
-                                tint = Color.White,
-                                modifier = Modifier.size(30.dp)
-                            )
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = if (voiceState.isListening) "Toque para enviar"
-                            else stringResource(R.string.roleplay_mic_tap),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    IconButton(
-                        onClick = onToggleInputMode,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .testTag("roleplay_switch_to_keyboard_btn")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Keyboard,
-                            contentDescription = stringResource(R.string.cd_keyboard),
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    IconButton(
-                        onClick = onToggleInputMode,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .testTag("roleplay_switch_to_mic_btn")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Mic,
-                            contentDescription = stringResource(R.string.cd_mic),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    OutlinedTextField(
-                        value = uiState.inputText,
-                        onValueChange = onInputTextChange,
-                        placeholder = {
-                            Text(
-                                text = stringResource(R.string.roleplay_type_hint),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        },
-                        maxLines = 3,
-                        shape = RoundedCornerShape(16.dp),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                        keyboardActions = KeyboardActions(onSend = { onSendText() }),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outline
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("roleplay_text_input")
-                    )
-                    val canSend = uiState.inputText.isNotBlank() && !uiState.isSending
-                    IconButton(
-                        onClick = onSendText,
-                        enabled = canSend,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (canSend) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.surfaceContainerHigh
-                            )
-                            .testTag("roleplay_send_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.Send,
-                            contentDescription = stringResource(R.string.cd_send),
-                            tint = if (canSend) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
     }
 }

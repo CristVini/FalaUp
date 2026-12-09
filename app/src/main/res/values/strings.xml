@@ -146,4 +146,59 @@
     <string name="cd_delete">Excluir frase</string>
     <string name="cd_streak">Ofensiva diária</string>
     <string name="cd_xp">Pontos de experiência</string>
+    <string name="cd_energy">Energia disponível</string>
+
+    <!-- Energy System V1 -->
+    <string name="energy_name_heroes">Poder heroico</string>
+    <string name="energy_name_rpg">Mana</string>
+    <string name="energy_name_space">Carga espacial</string>
+    <string name="energy_full_label">Energia completa</string>
+    <string name="energy_countdown_label">Próxima energia em %1$s</string>
+    <string name="energy_cost_standard">%1$d energia</string>
+    <string name="energy_cost_plural">%1$d energias</string>
+    <string name="energy_cost_daily_free">Grátis • 1ª tentativa do dia</string>
+    <string name="energy_cost_resume_free">Grátis • Retomada</string>
+    <string name="energy_sheet_title">Central de energia</string>
+    <string name="energy_sheet_recharge_rule">Recarrega +1 automaticamente a cada %1$d min (inclusive com o app fechado).</string>
+    <string name="energy_sheet_ads_quota">Anúncios recompensados hoje: %1$d de %2$d restantes</string>
+    <string name="energy_sheet_watch_ad_cta">Assistir anúncio (+%1$d %2$s)</string>
+    <string name="energy_sheet_ad_loading">Carregando anúncio…</string>
+    <string name="energy_sheet_ad_showing">Exibindo anúncio…</string>
+    <string name="energy_sheet_ad_limit">Limite diário de anúncios atingido. Aguarde a recarga natural.</string>
+    <string name="energy_sheet_ad_debug_badge">Simulação local (build debug)</string>
+    <string name="energy_sheet_vocab_cta">Praticar vocabulário grátis</string>
+    <string name="energy_insufficient_title">Energia insuficiente para iniciar</string>
+    <string name="energy_insufficient_body">Você precisa de %1$d energia para iniciar esta missão. Seus erros durante a conversa nunca descontam energia.</string>
+    <string name="energy_level_up_title">Subiu para o Nível %1$d!</string>
+    <string name="energy_level_up_restored">Energia totalmente restaurada: %1$d/%2$d</string>
+    <string name="energy_level_up_capacity">Capacidade máxima aumentou de %1$d para %2$d</string>
+    <string name="energy_level_up_cta">Continuar jornada</string>
+
+    <!-- Guided Conversation & Voice Review -->
+    <string name="mode_guided_label">Guiado</string>
+    <string name="mode_assisted_label">Assistido</string>
+    <string name="mode_free_label">Livre</string>
+    <string name="mode_guided_subtitle">Escolha uma frase, ouça a pronúncia e pratique falando.</string>
+    <string name="mode_assisted_subtitle">Veja o objetivo e palavras-chave para montar sua resposta.</string>
+    <string name="mode_free_subtitle">Responda livremente com a sua própria voz ou texto.</string>
+    <string name="guided_selected_reference_title">Frase de referência selecionada</string>
+    <string name="guided_speak_prompt">Fale esta frase no microfone e depois revise antes de enviar.</string>
+    <string name="guided_practice_voice_cta">Falar frase selecionada</string>
+    <string name="guided_keyboard_fallback_cta">Usar teclado / enviar por texto</string>
+    <string name="assisted_keywords_label">Palavras-chave:</string>
+    <string name="assisted_structures_label">Estruturas úteis:</string>
+    <string name="assisted_show_examples">Ver exemplos completos</string>
+    <string name="assisted_hide_examples">Ocultar exemplos</string>
+    <string name="voice_recording_title">Gravando sua fala em inglês…</string>
+    <string name="voice_processing_title">Finalizando reconhecimento…</string>
+    <string name="voice_stop_capture_cta">Encerrar captura</string>
+    <string name="voice_review_title">Revise antes de enviar</string>
+    <string name="voice_review_reference_label">1. Frase de referência</string>
+    <string name="voice_review_heard_label">2. O que entendemos</string>
+    <string name="voice_review_diff_label">3. Possíveis divergências</string>
+    <string name="voice_review_alternatives_label">Outras hipóteses do reconhecedor</string>
+    <string name="voice_review_confirm_cta">Confirmar e enviar</string>
+    <string name="voice_review_retry_cta">Gravar novamente</string>
+    <string name="voice_review_discard_cta">Descartar</string>
+    <string name="voice_review_partial_warning">Rascunho parcial: o áudio foi encerrado antes da confirmação final do reconhecedor.</string>
 </resources>

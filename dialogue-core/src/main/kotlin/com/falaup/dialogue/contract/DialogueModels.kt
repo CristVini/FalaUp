@@ -34,13 +34,17 @@ interface DialogueEngine {
 enum class InputSource {
     TYPED,
     TRANSCRIBED,
+    TRANSCRIBED_EDITED,
+    GUIDED_SPOKEN,
     SUGGESTED
 }
 
 data class TurnInput(
     val turnId: String,
     val text: String,
-    val source: InputSource
+    val source: InputSource,
+    val expectedPhrase: String? = null,
+    val usedGuidedReference: Boolean = false
 )
 
 enum class TurnOutcome {

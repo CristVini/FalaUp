@@ -51,9 +51,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.energy.EnergyWalletUiState
+import com.example.model.AppUniverse
 import com.example.model.CefrLevel
 import com.example.model.Scenario
 import com.example.model.ScenarioCategory
+import com.example.ui.components.EnergyIndicator
 import com.example.ui.components.LevelBadgePill
 import com.example.ui.components.PersonaAvatar
 import com.example.ui.components.TactileButton
@@ -68,6 +71,10 @@ fun ScenariosScreen(
     filterState: CatalogFilterState,
     dailyChallengeId: String,
     bestScores: Map<String, Int>,
+    universe: AppUniverse = AppUniverse.HEROES,
+    energyWallet: EnergyWalletUiState = EnergyWalletUiState(),
+    nowWallMs: Long = System.currentTimeMillis(),
+    onOpenEnergySheet: () -> Unit = {},
     onSelectCategory: (ScenarioCategory?) -> Unit,
     onSelectLevel: (CefrLevel?) -> Unit,
     onSearchChange: (String) -> Unit,
@@ -105,19 +112,34 @@ fun ScenariosScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Column(
-                modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
             ) {
-                Text(
-                    text = stringResource(R.string.scenarios_title),
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Text(
-                    text = stringResource(R.string.scenarios_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.scenarios_title),
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
+                        text = stringResource(R.string.scenarios_subtitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                EnergyIndicator(
+                    wallet = energyWallet,
+                    universe = universe,
+                    nowWallMs = nowWallMs,
+                    onClick = onOpenEnergySheet
                 )
             }
         }

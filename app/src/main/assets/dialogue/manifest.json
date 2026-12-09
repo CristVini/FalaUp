@@ -10,49 +10,49 @@
       "id": "daily_coffee_shop",
       "version": 1,
       "file": "scenarios/daily_coffee_shop.json",
-      "sha256": "6b5790bcc0f88b2bf8f504287308869d9333b8c2d4a0514eed175ecd9a24a9dd"
+      "sha256": "1832e28bc33b40a3c4f119832e3d278d2d3f43096a35bb090aa3530f8e80c9c4"
     },
     {
       "id": "daily_store_return",
       "version": 1,
       "file": "scenarios/daily_store_return.json",
-      "sha256": "f81651d77a036d9ec8aa03990ad7732fe289601df01eee322f3104071c6c39d7"
+      "sha256": "7daf2a6807e56984c1da685a6bf8fb61b0f0e6544808e591177ef1c24d83f131"
     },
     {
       "id": "daily_doctor_visit",
       "version": 1,
       "file": "scenarios/daily_doctor_visit.json",
-      "sha256": "64fb07a545637ef9fb58918817c3d4b6394e2ce22af9d5f6ba6b636b4e969814"
+      "sha256": "29e665282b90fe0764948a6d8386b34adf5a52042dfff8e6d260200a92e3fc56"
     },
     {
       "id": "daily_apartment_viewing",
       "version": 1,
       "file": "scenarios/daily_apartment_viewing.json",
-      "sha256": "29337069f25871215918df0d09697363a59fca48634bd7ed6616df1c404583d0"
+      "sha256": "3a99acf19894422d658522bd254890259589ff6411c0f66826cb80e4f99ff533"
     },
     {
       "id": "travel_airport_checkin",
       "version": 1,
       "file": "scenarios/travel_airport_checkin.json",
-      "sha256": "bb264362dff21e1f5a27a8a97721c26ad79ff744c865eff2db951d42dbebe79b"
+      "sha256": "80f7da50f806b69bb1abbcd1ed00db4a5cd151973b63934769ca39c8edfb726a"
     },
     {
       "id": "travel_hotel_issue",
       "version": 1,
       "file": "scenarios/travel_hotel_issue.json",
-      "sha256": "f84849c3caddf2c24c07bf1fcb670f4e46922460a4f1d0e215ab568bf585870c"
+      "sha256": "a3d6b20bdb98e094f6e7fb22bda9e70876dcd1a9d7920d9ca4ba71272c97ab70"
     },
     {
       "id": "travel_restaurant_order",
       "version": 1,
       "file": "scenarios/travel_restaurant_order.json",
-      "sha256": "3a66cd5dc909d89ecf58f937cf230934d3b976c82906b803aed2755f0fadf2aa"
+      "sha256": "f24e97a6baa983fc78654bb76176d7a593fe292ba17b504a305fcdf153f43943"
     },
     {
       "id": "travel_immigration",
       "version": 1,
       "file": "scenarios/travel_immigration.json",
-      "sha256": "2204f77068d1ee34a1fe61ed64b76c900e1e9afc17b37ae776b2e93cf0437993"
+      "sha256": "3215297697d602425e9322705d1fc05be8bda3571fe7c1009429b76298423b52"
     },
     {
       "id": "work_job_interview",
@@ -64,43 +64,43 @@
       "id": "work_daily_standup",
       "version": 1,
       "file": "scenarios/work_daily_standup.json",
-      "sha256": "f3af2b1ffe565c688e60c9d188be6223493ac23bd3ed46912156bd7df74389d0"
+      "sha256": "8a69f0d2662c04c2f8eb2410bfcf5582aab7dfef731855cfc6fbbe4a126d68ed"
     },
     {
       "id": "work_deadline_negotiation",
       "version": 1,
       "file": "scenarios/work_deadline_negotiation.json",
-      "sha256": "c20b0cc3e42a1368af162b52239e009383472fa656b6230e16dccfd18dd3048f"
+      "sha256": "586e83384084ed2c194110097e14f1a76520a2b6375f7e0e3b76f637fb9cb4e0"
     },
     {
       "id": "work_networking",
       "version": 1,
       "file": "scenarios/work_networking.json",
-      "sha256": "d6eaa64d2ed476574b28ed82694328407477770e776ea1063ec63f79f554ddda"
+      "sha256": "dcfbe66e0796bdae1ea3885068aaccbbba480df5e5f66aaca0fc92c8a497a0e7"
     },
     {
       "id": "social_party_icebreaker",
       "version": 1,
       "file": "scenarios/social_party_icebreaker.json",
-      "sha256": "85499e613186c366bad9ccbd9934649d9c8bb03b0330342874a6f7fe9ceb9314"
+      "sha256": "1510db8d2f5051a836ccf5ff7ebee46ac26f3bdf64bc195afff04deceeddf59a"
     },
     {
       "id": "social_weekend_plans",
       "version": 1,
       "file": "scenarios/social_weekend_plans.json",
-      "sha256": "063195c93bb6a62ec9c6db137864ec9183fd4d2ed7f32bbf2d6814334e8fd58f"
+      "sha256": "ba1daeaced3f61b3e29688dadfc149de21fd945f329081fd96599a16928cf36e"
     },
     {
       "id": "social_small_talk",
       "version": 1,
       "file": "scenarios/social_small_talk.json",
-      "sha256": "b8c152b8024da919e86852fe68102764e716299b1eeb77df8b9d539971c8f230"
+      "sha256": "9528e31762ae0b03f78a89c6c91fd6a884c4c94e1d6807735f0bc61287a66248"
     },
     {
       "id": "social_movies_hobbies",
       "version": 1,
       "file": "scenarios/social_movies_hobbies.json",
-      "sha256": "864c6385744ba6f165b2a326274d60da4e5bc9cadc6295041d8ed6e9df9e49ff"
+      "sha256": "d952ad172cd560008c720845005e7c2c8bf083205a22fbd82b49a653f54bd799"
     }
   ]
 }

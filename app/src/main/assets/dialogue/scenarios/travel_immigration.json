@@ -43,6 +43,8 @@
       "category": "normal",
       "patterns": [
         "i am here on {purpose}",
+        "i am here {purpose}",
+        "i am here {purpose} for {duration}",
         "i am here for {purpose}",
         "i am here in {purpose}",
         "i am visiting for {purpose}",
@@ -74,11 +76,15 @@
       "category": "normal",
       "patterns": [
         "at a {lodging}",
+        "at an {lodging}",
         "at the {lodging}",
         "in a {lodging}",
+        "in an {lodging}",
         "i am staying at a {lodging}",
+        "i am staying at an {lodging}",
         "i am staying at the {lodging}",
         "staying at a {lodging}",
+        "staying at an {lodging}",
         "staying at {lodging}",
         "{lodging}"
       ],

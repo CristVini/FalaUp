@@ -84,6 +84,7 @@ googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.W
 // This makes it easy to add them back in the future if needed.
 dependencies {
   implementation(project(":dialogue-core"))
+  implementation(project(":game-economy-core"))
   implementation(platform(libs.androidx.compose.bom))
   // Firebase disabled because user declined Firebase setup:
   // implementation(platform(libs.firebase.bom))

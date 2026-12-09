@@ -39,6 +39,7 @@
       "patterns": [
         "what do you recommend",
         "what dish do you recommend",
+        "what dish do you recommend tonight",
         "what do you recommend tonight",
         "what is the house special",
         "what is the special",
@@ -128,7 +129,8 @@
       "clarifyPrompt": "clarify_dish",
       "suggestions": [
         {"en": "I'll have the grilled salmon and an iced tea, please.", "pt": "Vou querer o salmão grelhado e um chá gelado, por favor."},
-        {"en": "I'd like the mushroom pasta and sparkling water.", "pt": "Gostaria da massa de cogumelos e água com gás."}
+        {"en": "I'd like the mushroom pasta and sparkling water.", "pt": "Gostaria da massa de cogumelos e água com gás."},
+        {"en": "I'll have the grilled salmon, please.", "pt": "Vou querer o salmão grelhado, por favor."}
       ]
     },
     {

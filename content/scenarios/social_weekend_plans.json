@@ -19,7 +19,7 @@
     "activity": {
       "brunch": ["brunch", "grabbing brunch", "breakfast"],
       "park": ["park", "walk in the park", "picnic", "hike"],
-      "pizza": ["pizza", "pizza place", "new pizza"],
+      "pizza": ["new pizza place", "pizza", "pizza place", "new pizza"],
       "beach": ["beach", "go to the beach"]
     },
     "meet_time": {
@@ -37,12 +37,12 @@
   },
   "intents": [
     {"id": "greet", "category": "greeting", "patterns": ["hey zoe", "hi zoe", "hi", "hello", "hey"], "requires": []},
-    {"id": "suggest_activity", "category": "normal", "patterns": ["how about {activity}", "let us do {activity}", "maybe {activity}", "i am in the mood for {activity}", "definitely {activity}", "{activity}"], "requires": ["activity"]},
-    {"id": "set_time", "category": "normal", "patterns": ["let us meet at {meet_time}", "around {meet_time}", "does {meet_time} work", "at {meet_time}", "{meet_time}"], "requires": ["meet_time"]},
-    {"id": "set_backup", "category": "normal", "patterns": ["if it rains {backup}", "we can check out the {backup}", "let us do {backup} instead", "{backup} instead", "{backup}"], "requires": ["backup"]},
+    {"id": "suggest_activity", "category": "normal", "patterns": ["how about {activity}", "let us do {activity}", "maybe {activity}", "maybe trying that {activity}", "trying that {activity}", "i am in the mood for {activity}", "definitely {activity}", "{activity}"], "requires": ["activity"]},
+    {"id": "set_time", "category": "normal", "patterns": ["let us meet at {meet_time}", "let us meet around {meet_time}", "around {meet_time}", "does {meet_time} work", "at {meet_time}", "{meet_time}"], "requires": ["meet_time"]},
+    {"id": "set_backup", "category": "normal", "patterns": ["if it rains {backup}", "if it rains we can check out the {backup}", "if it rains we can check out the {backup} instead", "we can check out the {backup}", "let us do {backup} instead", "let us {backup}", "let us {backup} instead", "{backup} instead", "{backup}"], "requires": ["backup"]},
     {"id": "ask_help", "category": "help", "patterns": ["could you repeat that", "i do not understand", "help"], "requires": []},
     {"id": "reset", "category": "cancel", "patterns": ["start over", "change plans"], "requires": []},
-    {"id": "confirm", "category": "normal", "patterns": ["yes", "see you saturday", "deal", "sounds good", "perfect", "sorted", "cant wait", "cannot wait"], "requires": []}
+    {"id": "confirm", "category": "normal", "patterns": ["yes", "see you saturday", "deal", "sounds good", "sounds good cannot wait", "perfect", "sorted", "cant wait", "cannot wait"], "requires": []}
   ],
   "nodes": [
     {

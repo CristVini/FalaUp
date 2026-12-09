@@ -29,11 +29,11 @@
   },
   "intents": [
     {"id": "greet", "category": "greeting", "patterns": ["morning", "good morning", "hi ben", "hey", "hello"], "requires": []},
-    {"id": "comment_opener", "category": "normal", "patterns": ["milo is {opener}", "i {opener}", "the {opener}", "yes finally {opener}", "do not apologize {opener}", "{opener}"], "requires": ["opener"]},
-    {"id": "ask_tip", "category": "normal", "patterns": ["any favorite {tip_topic}", "any good {tip_topic} nearby", "can you recommend a {tip_topic}", "do you have a favorite {tip_topic}", "{tip_topic}"], "requires": ["tip_topic"]},
+    {"id": "comment_opener", "category": "normal", "patterns": ["milo is {opener}", "aww milo is {opener}", "i {opener}", "the {opener}", "yes finally {opener}", "do not apologize {opener}", "{opener}"], "requires": ["opener"]},
+    {"id": "ask_tip", "category": "normal", "patterns": ["any favorite {tip_topic}", "any good {tip_topic} nearby", "can you recommend a {tip_topic}", "can you recommend a good {tip_topic}", "do you have a favorite {tip_topic}", "{tip_topic}"], "requires": ["tip_topic"]},
     {"id": "ask_help", "category": "help", "patterns": ["could you repeat that", "i do not understand", "help"], "requires": []},
     {"id": "reset", "category": "cancel", "patterns": ["start over"], "requires": []},
-    {"id": "confirm", "category": "normal", "patterns": ["have a great day", "have a good one", "see you around", "bye", "thanks", "thank you", "awesome tip", "i better head out"], "requires": []}
+    {"id": "confirm", "category": "normal", "patterns": ["have a great day", "have a good one", "see you around", "see you around ben", "bye", "thanks", "thank you", "awesome tip", "i better head out"], "requires": []}
   ],
   "nodes": [
     {
@@ -41,7 +41,7 @@
       "prompt": "ask_opener",
       "clarifyPrompt": "clarify_opener",
       "suggestions": [
-        {"en": "Don't apologize — Milo is adorable!", "pt": "Não se desculpe — o Milo é adorável!"},
+        {"en": "Aww, Milo is adorable! I love dogs.", "pt": "Ah, o Milo é adorável! Eu amo cachorros."},
         {"en": "The weather is amazing today!", "pt": "O tempo está incrível hoje!"}
       ]
     },

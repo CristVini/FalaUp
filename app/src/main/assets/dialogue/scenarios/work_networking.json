@@ -30,16 +30,16 @@
       "data": ["data", "analytics", "data analyst"]
     },
     "contact": {
-      "linkedin": ["linkedin", "qr code", "connect on linkedin"],
+      "linkedin": ["linkedin", "qr code"],
       "email": ["email", "e-mail", "send you an email"],
-      "card": ["business card", "card", "swap contacts"]
+      "card": ["business card", "card"]
     }
   },
   "intents": [
     {"id": "greet", "category": "greeting", "patterns": ["hi", "hello", "hey", "nice to meet you"], "requires": []},
     {"id": "react_keynote", "category": "normal", "patterns": ["yes it was {keynote}", "i really enjoyed the {keynote}", "super {keynote}", "loved the {keynote}", "i {keynote}", "{keynote}"], "requires": ["keynote"]},
     {"id": "share_role", "category": "normal", "patterns": ["i work in {role}", "i am a {role}", "i work as a {role}", "in {role}", "{role}"], "requires": ["role"]},
-    {"id": "exchange_contact", "category": "normal", "patterns": ["can we connect on {contact}", "let us connect on {contact}", "here is my {contact}", "let us swap {contact}", "stay in touch on {contact}", "{contact}"], "requires": ["contact"]},
+    {"id": "exchange_contact", "category": "normal", "patterns": ["can we connect on {contact}", "let us connect on {contact}", "here is my {contact}", "let us swap {contact}", "let us swap contacts here is my {contact}", "stay in touch on {contact}", "{contact}"], "requires": ["contact"]},
     {"id": "ask_help", "category": "help", "patterns": ["could you repeat that", "i do not understand", "help"], "requires": []},
     {"id": "reset", "category": "cancel", "patterns": ["start over"], "requires": []},
     {"id": "confirm", "category": "normal", "patterns": ["yes", "great chatting", "enjoy the conference", "see you around", "thanks", "thank you", "sounds great"], "requires": []}
