@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,10 +21,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -45,6 +46,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,26 +82,26 @@ fun VoiceRecordingPanel(
             .fillMaxWidth()
             .testTag("voice_recording_panel"),
         contentPadding = PaddingValues(16.dp),
-        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
         borderColor = MaterialTheme.colorScheme.primary
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (!expected.isNullOrBlank()) {
                 Surface(
                     shape = universeCardShape(ext.universe, 10.dp),
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("recording_reference_phrase")
                 ) {
-                    Column(modifier = Modifier.padding(10.dp)) {
-                        Text(
-                            text = stringResource(R.string.guided_selected_reference_title),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
                         Text(
                             text = expected,
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
@@ -120,7 +125,7 @@ fun VoiceRecordingPanel(
             ) {
                 if (isProcessing) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(20.dp),
                         strokeWidth = 2.5.dp
                     )
                 }
@@ -141,18 +146,18 @@ fun VoiceRecordingPanel(
                 barColor = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(28.dp)
+                    .height(24.dp)
             )
 
             // Fixed-height bounded preview container avoids layout jumps while streaming partials
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 56.dp, max = 128.dp)
+                    .height(68.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
-                    .padding(12.dp)
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
                     .verticalScroll(rememberScrollState()),
                 contentAlignment = Alignment.CenterStart
             ) {
@@ -177,18 +182,17 @@ fun VoiceRecordingPanel(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(
+                OutlinedButton(
                     onClick = onCancelListening,
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                     modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.errorContainer)
+                        .defaultMinSize(minHeight = 48.dp)
                         .testTag("voice_cancel_recording_btn")
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = stringResource(R.string.cd_close),
-                        tint = MaterialTheme.colorScheme.error
+                    Text(
+                        text = stringResource(R.string.voice_cancel_cta),
+                        style = MaterialTheme.typography.labelLarge
                     )
                 }
 
@@ -226,13 +230,20 @@ fun TranscriptReviewPanel(
     val ext = FalaUpThemeTokens.colors
     val isSending = captureState == VoiceCaptureState.SENDING
     val scrollState = rememberScrollState()
+    var isEditing by remember(draft.recordingId) { mutableStateOf(false) }
+    var showReferenceOnDemand by remember(draft.recordingId) { mutableStateOf(false) }
+
+    val hasExpected = !draft.expectedPhrase.isNullOrBlank()
+    val isEquivalentOrExact = matchResult?.classification == PhraseMatchClassification.EXACT_MATCH ||
+        matchResult?.classification == PhraseMatchClassification.EQUIVALENT
+    val hasRelevantDivergence = matchResult != null && !isEquivalentOrExact
 
     TactileCard(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(max = 460.dp)
+            .heightIn(max = 420.dp)
             .testTag("transcript_review_panel"),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(14.dp),
         containerColor = MaterialTheme.colorScheme.surface,
         borderColor = MaterialTheme.colorScheme.primary
     ) {
@@ -240,39 +251,31 @@ fun TranscriptReviewPanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(scrollState),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            // 1. Título: "Confira sua resposta"
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Edit,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.voice_review_title),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                TextButton(
+                Text(
+                    text = stringResource(R.string.voice_review_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.testTag("voice_review_title_text")
+                )
+                IconButton(
                     onClick = onDiscardDraft,
                     enabled = !isSending,
                     modifier = Modifier
-                        .defaultMinSize(minHeight = 48.dp)
+                        .size(48.dp)
                         .testTag("discard_transcript_button")
                 ) {
-                    Text(
-                        text = stringResource(R.string.voice_review_discard_cta),
-                        color = MaterialTheme.colorScheme.error
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.voice_review_discard_cta),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -309,74 +312,62 @@ fun TranscriptReviewPanel(
                 )
             }
 
-            // 1. Reference phrase (when practicing a selected or expected phrase)
-            val expected = draft.expectedPhrase
-            if (!expected.isNullOrBlank()) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = stringResource(R.string.voice_review_reference_label),
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Surface(
-                        shape = universeCardShape(ext.universe, 10.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.fillMaxWidth()
+            // 2. Texto reconhecido em destaque (ou editor inline quando "Editar" ativo)
+            if (isEditing) {
+                TranscriptEditor(
+                    text = draft.editedText,
+                    originalTranscript = draft.finalTranscriptOriginal,
+                    enabled = !isSending,
+                    onTextChange = onDraftTextChange,
+                    onDoneEditing = { isEditing = false }
+                )
+            } else {
+                Surface(
+                    shape = universeCardShape(ext.universe, 12.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f),
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("transcript_recognized_card")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                        Text(
+                            text = draft.editedText,
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.testTag("transcript_recognized_text")
+                        )
+
+                        val spelledOut = matchResult?.spelledOutDisplayEn
+                        if (!spelledOut.isNullOrBlank() &&
+                            !spelledOut.trim().equals(draft.editedText.trim(), ignoreCase = true)
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = expected,
-                                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                if (!draft.expectedTranslationPt.isNullOrBlank()) {
-                                    Text(
-                                        text = draft.expectedTranslationPt,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                            IconButton(
-                                onClick = { onSpeakExpected(expected) },
-                                modifier = Modifier.size(48.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                    contentDescription = stringResource(R.string.cd_play_audio),
-                                    tint = if (speakingId == "review_expected") {
-                                        MaterialTheme.colorScheme.secondary
-                                    } else {
-                                        MaterialTheme.colorScheme.primary
-                                    }
-                                )
-                            }
+                            Text(
+                                text = "Por extenso: \"$spelledOut\"",
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.testTag("transcript_spelled_out_text")
+                            )
+                        }
+
+                        val showOriginal = draft.finalTranscriptOriginal.isNotBlank() &&
+                            (draft.editedText.trim() != draft.finalTranscriptOriginal.trim() ||
+                                !spelledOut.isNullOrBlank())
+                        if (showOriginal) {
+                            Text(
+                                text = "Transcrição original: \"${draft.finalTranscriptOriginal}\"",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.testTag("transcript_original_text")
+                            )
                         }
                     }
                 }
             }
 
-            // 2. What was heard (editable TranscriptEditor)
-            TranscriptEditor(
-                text = draft.editedText,
-                originalTranscript = draft.finalTranscriptOriginal,
-                enabled = !isSending,
-                onTextChange = onDraftTextChange
-            )
-
-            // 3. Possible semantic differences (deterministic GuidedPhraseMatcher)
-            if (matchResult != null) {
-                SemanticMatchFeedbackBlock(matchResult = matchResult)
-            }
-
-            // 4. Alternative recognizer hypotheses (when available)
             if (draft.alternatives.size > 1) {
                 RecognitionAlternatives(
                     alternatives = draft.alternatives,
@@ -386,18 +377,141 @@ fun TranscriptReviewPanel(
                 )
             }
 
-            // 5. Confirm & Send (explicit action)
+            // 3. Feedback contextual breve (sem repetir referência quando já equivalente)
+            if (matchResult != null) {
+                SemanticMatchFeedbackBlock(matchResult = matchResult)
+            }
+
+            val showReferenceCard = hasExpected && (
+                hasRelevantDivergence ||
+                    (matchResult == null) ||
+                    showReferenceOnDemand
+                )
+
+            if (hasExpected && isEquivalentOrExact) {
+                TextButton(
+                    onClick = { showReferenceOnDemand = !showReferenceOnDemand },
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("toggle_compare_reference_btn")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.CompareArrows,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = if (showReferenceOnDemand) {
+                            stringResource(R.string.voice_review_hide_compare_cta)
+                        } else {
+                            stringResource(R.string.voice_review_compare_cta)
+                        },
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+            }
+
+            AnimatedVisibility(visible = showReferenceCard) {
+                val expected = draft.expectedPhrase.orEmpty()
+                Surface(
+                    shape = universeCardShape(ext.universe, 10.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("review_reference_card")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.voice_review_reference_label),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = expected,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            if (!draft.expectedTranslationPt.isNullOrBlank()) {
+                                Text(
+                                    text = draft.expectedTranslationPt,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        IconButton(
+                            onClick = { onSpeakExpected(expected) },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                contentDescription = stringResource(R.string.cd_play_audio),
+                                tint = if (speakingId == "review_expected") {
+                                    MaterialTheme.colorScheme.secondary
+                                } else {
+                                    MaterialTheme.colorScheme.primary
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 4. Botão primário: "Enviar resposta"
             ConfirmTranscriptButton(
                 enabled = draft.editedText.isNotBlank() && !isSending,
                 isSending = isSending,
                 onClick = onConfirmSend
             )
 
-            // 6. Retry Recording
-            RetryRecordingButton(
-                enabled = !isSending,
-                onClick = onRetryRecording
-            )
+            // 5. Ações secundárias: "Regravar" e "Editar"
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RetryRecordingButton(
+                    enabled = !isSending,
+                    onClick = onRetryRecording,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedButton(
+                    onClick = { isEditing = !isEditing },
+                    enabled = !isSending,
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("edit_transcript_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = if (isEditing) {
+                            stringResource(R.string.voice_review_done_edit_cta)
+                        } else {
+                            stringResource(R.string.voice_review_edit_cta)
+                        },
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
         }
     }
 }
@@ -408,17 +522,32 @@ fun TranscriptEditor(
     originalTranscript: String,
     enabled: Boolean,
     onTextChange: (String) -> Unit,
+    onDoneEditing: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text(
-            text = stringResource(R.string.voice_review_heard_label),
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.voice_review_heard_label),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (onDoneEditing != null) {
+                TextButton(
+                    onClick = onDoneEditing,
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Text(stringResource(R.string.voice_review_done_edit_cta))
+                }
+            }
+        }
         OutlinedTextField(
             value = text,
             onValueChange = onTextChange,
@@ -449,81 +578,72 @@ private fun SemanticMatchFeedbackBlock(
 ) {
     val (badgeLabel, bg, fg) = when (matchResult.classification) {
         PhraseMatchClassification.EXACT_MATCH -> Triple(
-            "Correspondência exata",
+            stringResource(R.string.voice_review_compatible_badge),
             MaterialTheme.colorScheme.primaryContainer,
             MaterialTheme.colorScheme.onPrimaryContainer
         )
         PhraseMatchClassification.EQUIVALENT -> Triple(
-            "Frase equivalente",
+            stringResource(R.string.voice_review_compatible_badge),
             MaterialTheme.colorScheme.tertiaryContainer,
             MaterialTheme.colorScheme.onTertiaryContainer
         )
         PhraseMatchClassification.REVIEW_REQUIRED -> Triple(
-            "Revisar diferença",
+            "Confira a diferença",
             MaterialTheme.colorScheme.secondaryContainer,
             MaterialTheme.colorScheme.onSecondaryContainer
         )
         PhraseMatchClassification.MEANING_MISMATCH -> Triple(
-            "Significado diferente",
+            "Sentido diferente",
             MaterialTheme.colorScheme.errorContainer,
             MaterialTheme.colorScheme.onErrorContainer
         )
         PhraseMatchClassification.UNSUPPORTED -> Triple(
-            "Fora da cobertura",
+            "Não reconhecido neste momento",
             MaterialTheme.colorScheme.errorContainer,
             MaterialTheme.colorScheme.onErrorContainer
         )
     }
 
-    Column(
+    val isCompatible = matchResult.classification == PhraseMatchClassification.EXACT_MATCH ||
+        matchResult.classification == PhraseMatchClassification.EQUIVALENT
+
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = bg,
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("semantic_match_feedback"),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .testTag("semantic_match_feedback")
     ) {
-        Text(
-            text = stringResource(R.string.voice_review_diff_label),
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = bg,
-            modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = if (
-                            matchResult.classification == PhraseMatchClassification.EXACT_MATCH ||
-                            matchResult.classification == PhraseMatchClassification.EQUIVALENT
-                        ) {
-                            Icons.Rounded.CheckCircle
-                        } else {
-                            Icons.Rounded.Warning
-                        },
-                        contentDescription = null,
-                        tint = fg,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = badgeLabel,
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = fg
-                    )
-                }
+                Icon(
+                    imageVector = if (isCompatible) Icons.Rounded.CheckCircle else Icons.Rounded.Warning,
+                    contentDescription = null,
+                    tint = fg,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = badgeLabel,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = fg,
+                    modifier = Modifier.testTag("semantic_match_badge")
+                )
+            }
+            if (!isCompatible || matchResult.isNumericOnlyDifference) {
                 Text(
                     text = matchResult.explanationPt,
                     style = MaterialTheme.typography.bodySmall,
                     color = fg
                 )
-                matchResult.differencesPt.forEach { diff ->
+            }
+            if (!isCompatible) {
+                matchResult.differencesPt.take(2).forEach { diff ->
                     Text(
                         text = "• $diff",
                         style = MaterialTheme.typography.labelSmall,
@@ -624,27 +744,26 @@ fun RetryRecordingButton(
         onClick = onClick,
         enabled = enabled,
         shape = RoundedCornerShape(12.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
         colors = ButtonDefaults.outlinedButtonColors(
             contentColor = MaterialTheme.colorScheme.onSurface
         ),
         modifier = modifier
-            .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
             .testTag("retry_recording_button")
     ) {
         Icon(
             imageVector = Icons.Rounded.Refresh,
             contentDescription = null,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(16.dp)
         )
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(4.dp))
         Icon(
             imageVector = Icons.Rounded.Mic,
             contentDescription = null,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(16.dp)
         )
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(4.dp))
         Text(
             text = stringResource(R.string.voice_review_retry_cta),
             style = MaterialTheme.typography.labelLarge

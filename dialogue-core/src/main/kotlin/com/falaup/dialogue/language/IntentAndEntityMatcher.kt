@@ -138,9 +138,20 @@ object IntentAndEntityMatcher {
         val missingEntitiesGlobal = LinkedHashSet<String>()
         val practicedTerms = LinkedHashSet<String>()
 
-        // Normalize safe typos on a per-clause working token view (rawText stays untouched!)
+        // Normalize safe typos on a per-clause canonical token view (rawText stays untouched!)
         val correctedClauses = normalized.clauses.mapIndexed { cIdx, clause ->
-            val correctedWords = clause.wordTokens.map { tok ->
+            val canonWords = clause.canonicalWords.ifEmpty {
+                clause.wordTokens.map { tok ->
+                    CanonicalToken(
+                        text = tok.text,
+                        rawText = tok.rawText,
+                        span = tok.span,
+                        isWord = tok.isWord,
+                        isNumber = tok.isNumber
+                    )
+                }
+            }
+            val correctedWords = canonWords.map { tok ->
                 val (mapped, wasTypo) = resolveSafeTypo(tok, vocabTerms)
                 CorrectedToken(tok, mapped, wasTypo)
             }
@@ -361,7 +372,7 @@ object IntentAndEntityMatcher {
     }
 
     private data class CorrectedToken(
-        val original: Token,
+        val original: CanonicalToken,
         val norm: String,
         val viaTypo: Boolean
     )
@@ -500,40 +511,35 @@ object IntentAndEntityMatcher {
             if (!matched) i++
         }
 
-        // Also support integer entities when declared in facts/entities (e.g., `quantity`) via exact digit/number words
-        if ("quantity" in scenario.facts && found.none { it.entityType == "quantity" }) {
+        // Also support integer entities when declared in facts (e.g., `quantity`) via canonical CARDINAL tokens only
+        val quantityFact = scenario.facts["quantity"]
+        if (quantityFact != null && found.none { it.entityType == "quantity" }) {
+            val minAllowed = quantityFact.minInt ?: 1L
+            val maxAllowed = quantityFact.maxInt ?: 99L
             for (idx in words.indices) {
                 if (used[idx]) continue
-                val n = parseSmallQuantity(words[idx].norm)
-                if (n != null) {
-                    val orig = words[idx].original
-                    found.add(
-                        ExtractedEntity(
-                            entityType = "quantity",
-                            canonicalValue = n.toString(),
-                            evidenceText = orig.rawText,
-                            span = orig.span,
-                            tokenStart = idx,
-                            tokenEndExclusive = idx + 1,
-                            clauseIndex = clauseIndex,
-                            negated = isPrecededByNegation(words, idx)
+                val orig = words[idx].original
+                if (orig.numericKind == NumericKind.CARDINAL && !orig.isNegativeNumber) {
+                    val n = orig.canonicalNumericValue?.toLongOrNull()
+                    if (n != null && n in minAllowed..maxAllowed) {
+                        found.add(
+                            ExtractedEntity(
+                                entityType = "quantity",
+                                canonicalValue = n.toString(),
+                                evidenceText = orig.rawText,
+                                span = orig.span,
+                                tokenStart = idx,
+                                tokenEndExclusive = idx + 1,
+                                clauseIndex = clauseIndex,
+                                negated = isPrecededByNegation(words, idx)
+                            )
                         )
-                    )
-                    break
+                        break
+                    }
                 }
             }
         }
         return found
-    }
-
-    private fun parseSmallQuantity(token: String): Int? = when (token) {
-        "1", "one" -> 1
-        "2", "two" -> 2
-        "3", "three" -> 3
-        "4", "four" -> 4
-        "5", "five" -> 5
-        "6", "six" -> 6
-        else -> null
     }
 
     private fun isPrecededByNegation(words: List<CorrectedToken>, startIdx: Int): Boolean {
@@ -787,9 +793,9 @@ object IntentAndEntityMatcher {
      * 2) Levenshtein <= 1 ONLY when length >= 5, alphabetic, not protected, not already in vocab,
      *    and there is a UNIQUE candidate in scenario vocabulary.
      */
-    fun resolveSafeTypo(token: Token, scenarioVocab: Set<String>): Pair<String, Boolean> {
+    fun resolveSafeTypo(token: CanonicalToken, scenarioVocab: Set<String>): Pair<String, Boolean> {
         val raw = token.text
-        if (token.isNumber || raw in PROTECTED_TOKENS || raw in scenarioVocab || raw.any { !it.isLetter() }) {
+        if (token.isNumber || token.numericKind != null || raw in PROTECTED_TOKENS || raw in scenarioVocab || raw.any { !it.isLetter() }) {
             return raw to false
         }
         val dictHit = REVIEWED_TYPOS[raw]
@@ -810,6 +816,18 @@ object IntentAndEntityMatcher {
         }
         return if (matchCount == 1 && best != null) best to true else raw to false
     }
+
+    fun resolveSafeTypo(token: Token, scenarioVocab: Set<String>): Pair<String, Boolean> =
+        resolveSafeTypo(
+            CanonicalToken(
+                text = token.text,
+                rawText = token.rawText,
+                span = token.span,
+                isWord = token.isWord,
+                isNumber = token.isNumber
+            ),
+            scenarioVocab
+        )
 
     fun levenshteinAtMostOne(a: String, b: String): Boolean {
         val la = a.length

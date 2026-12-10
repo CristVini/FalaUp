@@ -221,4 +221,51 @@ class GuidedPhraseMatcherTest {
         assertEquals(FactValue.EnumVal("tea"), afterFirst.facts["drink"])
         assertTrue(afterFirst.missionStates.any { it.status == MissionStatus.ACHIEVED })
     }
+
+    @Test
+    fun `numeric differences between digits and English words classify as EQUIVALENT and expose spelledOutDisplayEn without technical jargon`() {
+        val coffee = loadScenario("daily_coffee_shop")
+
+        val twoRes = GuidedPhraseMatcher.compare(
+            scenario = coffee,
+            expectedPhrase = "I'd like two coffees, please.",
+            transcript = "I'd like 2 coffees, please.",
+            currentNodeId = coffee.initialNode
+        )
+        assertEquals(PhraseMatchClassification.EQUIVALENT, twoRes.classification)
+        assertTrue(twoRes.isNumericOnlyDifference)
+        assertEquals("I'd like two coffees, please.", twoRes.spelledOutDisplayEn)
+
+        val moneyRes = GuidedPhraseMatcher.compare(
+            scenario = coffee,
+            expectedPhrase = "fifteen dollars",
+            transcript = "$15",
+            currentNodeId = coffee.initialNode
+        )
+        assertEquals(PhraseMatchClassification.EQUIVALENT, moneyRes.classification)
+        assertTrue(moneyRes.isNumericOnlyDifference)
+        assertEquals("fifteen dollars", moneyRes.spelledOutDisplayEn)
+
+        // Different currencies ($15 vs 15 euros) and different quantities (2 vs 3) remain MEANING_MISMATCH
+        val currencyMismatch = GuidedPhraseMatcher.compare(
+            scenario = coffee,
+            expectedPhrase = "$15",
+            transcript = "15 euros",
+            currentNodeId = coffee.initialNode
+        )
+        assertEquals(PhraseMatchClassification.MEANING_MISMATCH, currencyMismatch.classification)
+        assertTrue(
+            "Student-facing messages must never expose engine keys",
+            !currencyMismatch.explanationPt.contains("intentId") &&
+                !currencyMismatch.explanationPt.contains("entityKey")
+        )
+
+        val ordinalVsCardinal = GuidedPhraseMatcher.compare(
+            scenario = coffee,
+            expectedPhrase = "The 2nd floor",
+            transcript = "The 2 floor",
+            currentNodeId = coffee.initialNode
+        )
+        assertEquals(PhraseMatchClassification.MEANING_MISMATCH, ordinalVsCardinal.classification)
+    }
 }

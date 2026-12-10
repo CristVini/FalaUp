@@ -300,7 +300,7 @@ class RoleplayViewModel(
             conversationMode = targetMode,
             selectedGuidedPhrase = nextSelected,
             showFullExamplesInAssisted = false,
-            showSuggestions = targetMode == ConversationMode.GUIDED
+            showSuggestions = false
         )
         val sessionId = current.sessionId
         if (sessionId.isNotBlank()) {
@@ -313,6 +313,8 @@ class RoleplayViewModel(
     fun selectGuidedPhrase(phrase: SuggestedReply?) {
         _uiState.value = _uiState.value.copy(
             selectedGuidedPhrase = phrase,
+            showSuggestions = false,
+            showFullExamplesInAssisted = false,
             errorMessage = null
         )
     }
@@ -519,8 +521,7 @@ class RoleplayViewModel(
                         val finished = loaded.engineState.status == SessionStatus.COMPLETED
                         val failures = loaded.engineState.consecutiveFailures
                         val currentMode = _uiState.value.conversationMode
-                        val autoExpandSuggestions = !finished &&
-                            (currentMode == ConversationMode.GUIDED || failures >= 2)
+                        val autoExpandSuggestions = false
                         val (bannerText, isRevocation) = when {
                             persisted.newlyRevokedTitlesPt.isNotEmpty() ->
                                 "Objetivo revogado: ${persisted.newlyRevokedTitlesPt.first()}" to true
@@ -681,7 +682,7 @@ class RoleplayViewModel(
             assistedHints = nextHints,
             showFullExamplesInAssisted = false,
             isSending = false,
-            showSuggestions = !finished && (convMode == ConversationMode.GUIDED || loaded.engineState.consecutiveFailures >= 2),
+            showSuggestions = false,
             currentSuggestions = loaded.suggestions,
             shouldSuggestWrapUp = finished,
             isSessionFinished = finished,

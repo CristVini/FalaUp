@@ -98,9 +98,37 @@ object AssistedTurnHintsBuilder {
 
         return AssistedTurnHints(
             goalPt = goalPt,
-            keywords = keywords.take(6).toList(),
-            structures = structures.take(3).toList()
+            keywords = keywords.take(4).toList(),
+            structures = structures.take(1).toList()
         )
+    }
+
+    private fun friendlySlotLabel(entityName: String): String = when (entityName) {
+        "drink" -> "bebida"
+        "size" -> "tamanho"
+        "milk" -> "tipo de leite"
+        "pastry" -> "acompanhamento"
+        "service" -> "para levar ou aqui"
+        "payment" -> "pagamento"
+        "quantity" -> "quantidade"
+        "destination" -> "destino"
+        "seat" -> "assento"
+        "baggage" -> "bagagem"
+        "bedType" -> "tipo de cama"
+        "roomPref" -> "preferência de quarto"
+        "infoAsked" -> "informação"
+        "purpose" -> "motivo da viagem"
+        "duration" -> "tempo"
+        "lodging" -> "hospedagem"
+        "symptom" -> "sintoma"
+        "allergy" -> "alergia"
+        "field" -> "área de atuação"
+        "strength" -> "ponto forte"
+        "candidateQuestion" -> "tema da pergunta"
+        "activity" -> "atividade"
+        "meet_time" -> "horário"
+        "backup" -> "plano alternativo"
+        else -> "opção"
     }
 
     private fun formatPatternFrame(tokens: List<PatternToken>): String {
@@ -111,7 +139,7 @@ object AssistedTurnHintsBuilder {
                     "i" -> "I"
                     else -> tok.token
                 }
-                is PatternToken.EntitySlot -> "[${tok.entityName.replace('_', ' ')}]"
+                is PatternToken.EntitySlot -> "[${friendlySlotLabel(tok.entityName)}]"
             }
         }.trim()
         if (joined.isBlank()) return ""

@@ -19,13 +19,15 @@ data class GuidedPhraseMatchResult(
     val explanationPt: String,
     val expectedIntentIds: List<String> = emptyList(),
     val actualIntentIds: List<String> = emptyList(),
-    val differencesPt: List<String> = emptyList()
+    val differencesPt: List<String> = emptyList(),
+    val isNumericOnlyDifference: Boolean = false,
+    val spelledOutDisplayEn: String? = null
 )
 
 /**
  * Deterministic comparator between a guided/reference English phrase and a student's
- * spoken or edited transcript. Reuses [TextNormalizer] and [IntentAndEntityMatcher] directly
- * with zero AI/LLM calls and zero artificial pronunciation scores.
+ * spoken or edited transcript. Reuses [TextNormalizer], [EnglishNumberNormalizer], and
+ * [IntentAndEntityMatcher] directly with zero AI/LLM calls and zero artificial pronunciation scores.
  */
 object GuidedPhraseMatcher {
 
@@ -88,14 +90,58 @@ object GuidedPhraseMatcher {
 
         val expWords = normExpected.normalized.expandedTokens.filter { it.isWord }.map { it.text }
         val actWords = normActual.normalized.expandedTokens.filter { it.isWord }.map { it.text }
+        val expCanonical = normExpected.normalized.canonicalWords
+        val actCanonical = normActual.normalized.canonicalWords
+        val expCanonTexts = expCanonical.map { it.text }
+        val actCanonTexts = actCanonical.map { it.text }
+        val spelledOutHint = EnglishNumberNormalizer.spelledOutDisplay(cleanActual, cleanExpected)
 
-        // Raw word comparison (before contraction expansion) + expanded word comparison
+        // 0a. Exact expanded word match
         if (expWords == actWords && !isPartialFallback) {
             return GuidedPhraseMatchResult(
                 classification = PhraseMatchClassification.EXACT_MATCH,
                 expectedPhrase = cleanExpected,
                 actualTranscript = cleanActual,
-                explanationPt = "A transcrição corresponde exatamente à frase de referência."
+                explanationPt = "A transcrição corresponde exatamente à frase de referência.",
+                spelledOutDisplayEn = spelledOutHint
+            )
+        }
+
+        val expNums = expCanonical.filter { it.numericKind != null }
+        val actNums = actCanonical.filter { it.numericKind != null }
+        val numericPairsMatch = expNums.map { it.numericKind to it.canonicalNumericValue } ==
+            actNums.map { it.numericKind to it.canonicalNumericValue }
+
+        // 0b. Pure canonical equivalence (e.g., only numeric representation differs: "two" vs "2", "$15" vs "fifteen dollars")
+        if (expCanonTexts == actCanonTexts && !isPartialFallback) {
+            val numericDiffers = expCanonical.zip(actCanonical).any { (e, a) ->
+                e.numericKind != null && e.rawText.lowercase() != a.rawText.lowercase()
+            }
+            return GuidedPhraseMatchResult(
+                classification = PhraseMatchClassification.EQUIVALENT,
+                expectedPhrase = cleanExpected,
+                actualTranscript = cleanActual,
+                explanationPt = if (numericDiffers) {
+                    "Resposta compatível (mesmo significado numérico)."
+                } else {
+                    "Equivalente em significado e válida para este momento da conversa."
+                },
+                isNumericOnlyDifference = numericDiffers,
+                spelledOutDisplayEn = spelledOutHint
+            )
+        }
+
+        // 0c. Strict numeric conflict guard (e.g., two vs three, 15 vs 50, -5 vs 5, $15 vs €15, 2 vs 2nd)
+        if (expNums.isNotEmpty() && actNums.isNotEmpty() && !numericPairsMatch) {
+            val expSummary = expNums.joinToString(", ") { it.rawText }
+            val actSummary = actNums.joinToString(", ") { it.rawText }
+            return GuidedPhraseMatchResult(
+                classification = PhraseMatchClassification.MEANING_MISMATCH,
+                expectedPhrase = cleanExpected,
+                actualTranscript = cleanActual,
+                explanationPt = "Os números ou valores informados são diferentes da referência (\"$expSummary\" vs \"$actSummary\").",
+                differencesPt = listOf("Número/valor diferente: esperado \"$expSummary\", transcrito \"$actSummary\"."),
+                spelledOutDisplayEn = spelledOutHint
             )
         }
 
@@ -133,7 +179,8 @@ object GuidedPhraseMatcher {
                 explanationPt = "A polaridade mudou entre afirmação e negação (ex.: \"want\" vs \"don't want\"). Revise antes de enviar.",
                 expectedIntentIds = expIntentIds,
                 actualIntentIds = actIntentIds,
-                differencesPt = listOf("Alteração de negação/polaridade na frase.")
+                differencesPt = listOf("Alteração de negação/polaridade na frase."),
+                spelledOutDisplayEn = spelledOutHint
             )
         }
 
@@ -153,7 +200,8 @@ object GuidedPhraseMatcher {
                     } else {
                         add("Palavras fora da cobertura esperada para esta resposta.")
                     }
-                }
+                },
+                spelledOutDisplayEn = spelledOutHint
             )
         }
 
@@ -168,7 +216,8 @@ object GuidedPhraseMatcher {
                 explanationPt = "Uma palavra parecida foi detectada com grafia diferente da frase de referência. Confira a transcrição.",
                 expectedIntentIds = expIntentIds,
                 actualIntentIds = actIntentIds,
-                differencesPt = listOf("Diferença lexical próxima à palavra de referência.")
+                differencesPt = listOf("Diferença lexical próxima à palavra de referência."),
+                spelledOutDisplayEn = spelledOutHint
             )
         }
 
@@ -177,15 +226,15 @@ object GuidedPhraseMatcher {
         var hasEntityMismatch = false
         val allEntityKeys = expInterp.activeEntities.keys union actInterp.activeEntities.keys
         for (key in allEntityKeys) {
-            val eVal = expInterp.activeEntities[key]?.canonicalValue
-            val aVal = actInterp.activeEntities[key]?.canonicalValue
+            val eVal = expInterp.activeEntities[key]?.canonicalValue?.replace('_', ' ')
+            val aVal = actInterp.activeEntities[key]?.canonicalValue?.replace('_', ' ')
             if (eVal != null && aVal != null && eVal != aVal) {
                 hasEntityMismatch = true
-                diffs.add("Elemento '$key' mudou de \"$eVal\" para \"$aVal\".")
+                diffs.add("Você falou \"$aVal\" em vez de \"$eVal\".")
             } else if (eVal != null && aVal == null) {
-                diffs.add("A frase de referência incluía '$key' (\"$eVal\"), ausente na transcrição.")
+                diffs.add("Faltou informar \"$eVal\" da frase de referência.")
             } else if (eVal == null && aVal != null) {
-                diffs.add("Você adicionou '$key' (\"$aVal\") além da frase de referência.")
+                diffs.add("Você incluiu \"$aVal\" além da frase de referência.")
             }
         }
 
@@ -194,10 +243,11 @@ object GuidedPhraseMatcher {
                 classification = PhraseMatchClassification.MEANING_MISMATCH,
                 expectedPhrase = cleanExpected,
                 actualTranscript = cleanActual,
-                explanationPt = "O significado mudou em relação à frase selecionada. Confira se foi isso que você quis dizer.",
+                explanationPt = "O significado mudou em relação à frase sugerida. Confira se foi isso que você quis dizer.",
                 expectedIntentIds = expIntentIds,
                 actualIntentIds = actIntentIds,
-                differencesPt = diffs
+                differencesPt = diffs,
+                spelledOutDisplayEn = spelledOutHint
             )
         }
 
@@ -210,10 +260,11 @@ object GuidedPhraseMatcher {
                 classification = PhraseMatchClassification.MEANING_MISMATCH,
                 expectedPhrase = cleanExpected,
                 actualTranscript = cleanActual,
-                explanationPt = "A intenção entendida foi diferente da frase selecionada. Confira antes de confirmar.",
+                explanationPt = "Sua resposta seguiu outro sentido em relação à frase sugerida.",
                 expectedIntentIds = expIntentIds,
                 actualIntentIds = actIntentIds,
-                differencesPt = diffs + "Intenção esperada: ${expIntentIds.first()}; entendida: ${actIntentIds.firstOrNull() ?: "nenhuma"}."
+                differencesPt = diffs + "O objetivo da resposta ficou diferente da frase sugerida.",
+                spelledOutDisplayEn = spelledOutHint
             )
         }
 
@@ -229,12 +280,14 @@ object GuidedPhraseMatcher {
                 explanationPt = "Entendemos sua intenção, mas há diferenças em relação à frase selecionada. Confira antes de enviar.",
                 expectedIntentIds = expIntentIds,
                 actualIntentIds = actIntentIds,
-                differencesPt = diffs
+                differencesPt = diffs,
+                spelledOutDisplayEn = spelledOutHint
             )
         }
 
-        // 6. Token delta check: allow only benign articles, politeness fillers, or polite modal equivalents
-        val nonBenignExtras = findNonBenignDiffTokens(expWords, actWords)
+        // 6. Token delta check on canonicalized tokens: allow only benign articles, politeness fillers,
+        //    polite modal equivalents, or equivalent numeric representations.
+        val nonBenignExtras = findNonBenignDiffTokens(expCanonTexts, actCanonTexts)
         if (nonBenignExtras.isNotEmpty()) {
             return GuidedPhraseMatchResult(
                 classification = PhraseMatchClassification.REVIEW_REQUIRED,
@@ -243,17 +296,26 @@ object GuidedPhraseMatcher {
                 explanationPt = "A frase mantém a intenção principal, mas traz palavras diferentes. Confira antes de confirmar.",
                 expectedIntentIds = expIntentIds,
                 actualIntentIds = actIntentIds,
-                differencesPt = listOf("Palavras diferentes: ${nonBenignExtras.joinToString(", ")}.")
+                differencesPt = listOf("Palavras diferentes: ${nonBenignExtras.joinToString(", ")}."),
+                spelledOutDisplayEn = spelledOutHint
             )
         }
 
+        val hadNumericNormDiff = expNums.isNotEmpty() && numericPairsMatch &&
+            expNums.zip(actNums).any { (e, a) -> e.rawText.lowercase() != a.rawText.lowercase() }
         return GuidedPhraseMatchResult(
             classification = PhraseMatchClassification.EQUIVALENT,
             expectedPhrase = cleanExpected,
             actualTranscript = cleanActual,
-            explanationPt = "Equivalente em significado e válida para este momento da conversa.",
+            explanationPt = if (hadNumericNormDiff) {
+                "Resposta compatível (mesmo significado numérico)."
+            } else {
+                "Equivalente em significado e válida para este momento da conversa."
+            },
             expectedIntentIds = expIntentIds,
-            actualIntentIds = actIntentIds
+            actualIntentIds = actIntentIds,
+            isNumericOnlyDifference = hadNumericNormDiff,
+            spelledOutDisplayEn = spelledOutHint
         )
     }
 

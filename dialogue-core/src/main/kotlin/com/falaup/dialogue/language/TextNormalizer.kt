@@ -17,7 +17,8 @@ data class Clause(
     val tokens: List<Token>,
     val wordTokens: List<Token>,
     val rawText: String,
-    val startsWithContrast: Boolean = false
+    val startsWithContrast: Boolean = false,
+    val canonicalWords: List<CanonicalToken> = emptyList()
 )
 
 data class NormalizedInput(
@@ -25,7 +26,8 @@ data class NormalizedInput(
     val rawWordTokens: List<Token>,
     val expandedTokens: List<Token>,
     val clauses: List<Clause>,
-    val sentenceCount: Int
+    val sentenceCount: Int,
+    val canonicalWords: List<CanonicalToken> = emptyList()
 )
 
 sealed interface NormalizationResult {
@@ -122,6 +124,7 @@ object TextNormalizer {
 
         val expanded = expandContractions(rawTokens)
         val clauses = segmentClauses(expanded, rawText)
+        val canonicalAll = clauses.flatMap { it.canonicalWords }
 
         return NormalizationResult.Valid(
             NormalizedInput(
@@ -129,18 +132,19 @@ object TextNormalizer {
                 rawWordTokens = rawWords,
                 expandedTokens = expanded,
                 clauses = clauses,
-                sentenceCount = sentenceCount
+                sentenceCount = sentenceCount,
+                canonicalWords = canonicalAll
             )
         )
     }
 
     /**
-     * Normalize a static alias or pattern fragment into clean lowercase tokens.
+     * Normalize a static alias or pattern fragment into clean lowercase canonical tokens.
      */
     fun normalizeStaticTokens(text: String): List<String> {
         val rawTokens = tokenizePreservingOffsets(text)
-        return expandContractions(rawTokens)
-            .filter { it.isWord }
+        val expanded = expandContractions(rawTokens)
+        return EnglishNumberNormalizer.canonicalizeComparisonWords(expanded, text)
             .map { it.text }
     }
 
@@ -217,6 +221,19 @@ object TextNormalizer {
                     )
                 }
 
+                ch == '$' || ch == '€' || ch == '£' || ch == '¥' -> {
+                    val start = i
+                    i++
+                    tokens.add(
+                        Token(
+                            text = ch.toString(),
+                            rawText = raw.substring(start, i),
+                            span = TextSpan(start, i),
+                            isWord = false
+                        )
+                    )
+                }
+
                 else -> i++
             }
         }
@@ -283,12 +300,14 @@ object TextNormalizer {
             if (words.isNotEmpty()) {
                 val start = words.first().span.start
                 val end = words.last().span.endExclusive
+                val clauseTokens = current.toList()
                 clauses.add(
                     Clause(
-                        tokens = current.toList(),
+                        tokens = clauseTokens,
                         wordTokens = words,
                         rawText = rawText.substring(start.coerceIn(0, rawText.length), end.coerceIn(0, rawText.length)),
-                        startsWithContrast = currentContrast
+                        startsWithContrast = currentContrast,
+                        canonicalWords = EnglishNumberNormalizer.canonicalizeComparisonWords(clauseTokens, rawText)
                     )
                 )
             }

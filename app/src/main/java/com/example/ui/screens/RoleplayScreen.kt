@@ -16,10 +16,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -647,27 +650,38 @@ fun RoleplayScreen(
                         !uiState.isSessionFinished &&
                         uiState.conversationMode != ConversationMode.GUIDED
                     ) {
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 4.dp)
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f))
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
                                 text = stringResource(R.string.roleplay_guided_notice),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.weight(1f)
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
                             )
-                            TextButton(onClick = { onSwitchConversationMode(ConversationMode.GUIDED) }) {
-                                Text("Ativar Guiado")
-                            }
-                            TextButton(onClick = onFinishAndEvaluate) {
-                                Text("Encerrar")
+                            @OptIn(ExperimentalLayoutApi::class)
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                TextButton(
+                                    onClick = { onSwitchConversationMode(ConversationMode.GUIDED) },
+                                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                ) {
+                                    Text("Ativar Guiado")
+                                }
+                                TextButton(
+                                    onClick = onFinishAndEvaluate,
+                                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                ) {
+                                    Text("Encerrar")
+                                }
                             }
                         }
                     }
@@ -689,7 +703,9 @@ fun RoleplayScreen(
                             if (uiState.pendingRetryTurn != null) {
                                 TextButton(
                                     onClick = onRetryPendingTurn,
-                                    modifier = Modifier.testTag("roleplay_retry_turn_button")
+                                    modifier = Modifier
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .testTag("roleplay_retry_turn_button")
                                 ) {
                                     Text(stringResource(R.string.roleplay_retry_send))
                                 }

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,30 +16,36 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.ProgressRepository
 import com.example.data.ScenarioCatalog
 import com.example.data.dialogue.AssetScenarioPackLoader
+import com.example.data.dialogue.AssistedTurnHintsBuilder
 import com.example.data.dialogue.DialogueSessionRepository
 import com.example.data.dialogue.PersistedTurnOutcome
 import com.example.data.energy.EnergyRepository
 import com.example.data.local.FalaUpDatabase
 import com.example.model.AppUniverse
 import com.example.model.CefrLevel
+import com.example.model.ChatMessage
 import com.example.model.ConversationMode
 import com.example.model.InputMode
+import com.example.model.MissionState
 import com.example.model.SuggestedReply
 import com.example.model.ThemePreference
 import com.example.model.VoiceAccent
 import com.example.ui.screens.RoleplayBottomComposer
+import com.example.ui.screens.RoleplayScreen
 import com.example.ui.theme.FalaUpTheme
 import com.example.ui.viewmodel.RoleplayUiState
 import com.example.voice.SpeechRecognitionCallbacks
@@ -146,7 +153,6 @@ class GuidedConversationUiTest {
             sessionId = "guided-sess",
             nowMs = fixedNow
         )
-        // A1_A2 starts in GUIDED
         assertEquals(ConversationMode.GUIDED, started.conversationMode)
         val balanceAfterStart = db.dao().getEnergyWalletOnce()!!.balance
         assertEquals(4, balanceAfterStart)
@@ -155,16 +161,19 @@ class GuidedConversationUiTest {
         val gateway = FakeUiSpeechGateway()
         val voiceCtrl = VoiceController(context, gateway, this.backgroundScope, enableTts = false)
         repeat(4) { retryIdx ->
-            voiceCtrl.startListening(VoiceAccent.US, sessionId = "guided-sess", turnRevision = 1, expectedPhrase = "I'd like a large latte with oat milk.")
+            voiceCtrl.startListening(
+                VoiceAccent.US,
+                sessionId = "guided-sess",
+                turnRevision = 1,
+                expectedPhrase = "I'd like a large latte with oat milk."
+            )
             gateway.latestCallbacks?.onPartialResults(listOf("I'd like"))
             gateway.latestCallbacks?.onResults(listOf("I'd like a large latte"), listOf(0.8f))
             if (retryIdx < 3) voiceCtrl.discardDraft()
         }
-        // Energy balance strictly untouched by repeated voice attempts/retries
         assertEquals(balanceAfterStart, db.dao().getEnergyWalletOnce()!!.balance)
         assertEquals(0, db.dao().countDialogueTurns("guided-sess"))
 
-        // Student edits transcript in review and confirms -> sends as TRANSCRIBED_EDITED with provenance
         voiceCtrl.updateDraftText("I'd like a large latte with oat milk.")
         val prepared = voiceCtrl.prepareSend()!!
         val match = GuidedPhraseMatcher.compare(
@@ -199,7 +208,6 @@ class GuidedConversationUiTest {
         assertTrue(provenanceJson.getBoolean("usedGuidedReference"))
         assertEquals(PhraseMatchClassification.EXACT_MATCH.name, provenanceJson.getString("phraseMatchClassification"))
 
-        // Switch mode mid-session to ASSISTED and persist
         sessionRepo.updateSessionConversationMode("guided-sess", ConversationMode.ASSISTED, fixedNow + 1500)
         val resumed = sessionRepo.resumeSession("guided-sess", coffee)
         assertNotNull(resumed)
@@ -207,7 +215,6 @@ class GuidedConversationUiTest {
         assertEquals(t1.session.messages.size, resumed.messages.size)
         assertEquals(t1.session.engineState.nodeId, resumed.engineState.nodeId)
 
-        // Complete remaining turns using guided reference -> verify learning_evidence.autonomous == false and autonomyPercent == 0
         sessionRepo.executeTurnAtomically("guided-sess", coffee, TurnInput("gt-2", "To go, please.", InputSource.GUIDED_SPOKEN, "To go, please.", true), fixedNow + 2000)
         sessionRepo.executeTurnAtomically("guided-sess", coffee, TurnInput("gt-3", "By card.", InputSource.GUIDED_SPOKEN, "By card.", true), fixedNow + 3000)
         sessionRepo.executeTurnAtomically("guided-sess", coffee, TurnInput("gt-4", "Yes, thank you.", InputSource.GUIDED_SPOKEN, "Yes, thank you.", true), fixedNow + 4000)
@@ -222,9 +229,9 @@ class GuidedConversationUiTest {
     }
 
     @Test
-    fun `guided phrase selection does not send turn and transcript review confirms only on explicit button click`() {
+    fun `guided orientation hides extra examples until requested and transcript review handles numeric equivalence and explicit confirmation`() {
         val suggestions = listOf(
-            SuggestedReply("I'd like a large latte, please.", "Eu gostaria de um latte grande, por favor."),
+            SuggestedReply("I'd like two coffees, please.", "Eu gostaria de dois cafés, por favor."),
             SuggestedReply("Can I get a black coffee?", "Pode me ver um café preto?")
         )
         var sentTurns = 0
@@ -242,6 +249,7 @@ class GuidedConversationUiTest {
             )
         )
         var voiceState by mutableStateOf(VoiceUiState(sttAvailable = true))
+        val compiledCoffee = packLoader.loadScenario("daily_coffee_shop")
 
         composeRule.setContent {
             FalaUpTheme(universe = AppUniverse.HEROES, themePreference = ThemePreference.LIGHT) {
@@ -250,10 +258,10 @@ class GuidedConversationUiTest {
                     voiceState = voiceState,
                     matchResult = if (voiceState.captureState == VoiceCaptureState.REVIEWING) {
                         GuidedPhraseMatcher.compare(
-                            scenario = packLoader.loadScenario("daily_coffee_shop"),
-                            expectedPhrase = suggestions.first().english,
+                            scenario = compiledCoffee,
+                            expectedPhrase = voiceState.draft.expectedPhrase ?: suggestions.first().english,
                             transcript = voiceState.draft.editedText,
-                            currentNodeId = "greeting"
+                            currentNodeId = compiledCoffee.initialNode
                         )
                     } else null,
                     onSelectGuidedPhrase = { phrase ->
@@ -278,14 +286,24 @@ class GuidedConversationUiTest {
         }
 
         composeRule.waitForIdle()
-        // Selecting 2nd guided phrase updates SelectedPhraseCard without incrementing sentTurns
+        // 1. Single recommendation shown; extra examples sheet collapsed by default
+        composeRule.onNodeWithTag("guided_orientation_panel").assertIsDisplayed()
+        composeRule.onNodeWithTag("guided_speak_selected_btn").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("guided_examples_sheet").assertDoesNotExist()
+
+        // 2. Opening "Outros exemplos" reveals list; selecting 2nd phrase swaps recommended card & closes sheet without sending
+        composeRule.onNodeWithTag("guided_more_examples_btn").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("guided_examples_sheet").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("guided_phrase_card_1").performScrollTo().performClick()
         composeRule.waitForIdle()
         assertEquals(0, sentTurns)
         assertEquals(suggestions[1].english, uiState.selectedGuidedPhrase?.english)
+        composeRule.onNodeWithTag("guided_examples_sheet").assertDoesNotExist()
         composeRule.onNodeWithTag("selected_phrase_card").performScrollTo().assertIsDisplayed()
 
-        // Enter REVIEWING state
+        // 3. Numeric-equivalent REVIEWING state ("2 coffees" vs "two coffees"):
+        //    shows compatible badge, spelled-out display, original transcript, and hides duplicate reference card until Compare clicked
         voiceState = VoiceUiState(
             sttAvailable = true,
             captureState = VoiceCaptureState.REVIEWING,
@@ -293,9 +311,8 @@ class GuidedConversationUiTest {
                 recordingId = 1L,
                 sessionId = "ui-sess",
                 turnRevision = 1,
-                finalTranscriptOriginal = "I'd like a large tea",
-                editedText = "I'd like a large tea",
-                alternatives = listOf("I'd like a large tea", "I'd like a large latte"),
+                finalTranscriptOriginal = "I'd like 2 coffees, please.",
+                editedText = "I'd like 2 coffees, please.",
                 expectedPhrase = suggestions.first().english,
                 expectedTranslationPt = suggestions.first().portuguese,
                 origin = VoiceResponseOrigin.SPOKEN_WITH_GUIDED_REFERENCE
@@ -303,21 +320,49 @@ class GuidedConversationUiTest {
         )
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("transcript_review_panel").assertIsDisplayed()
-        composeRule.onNodeWithTag("semantic_match_feedback").assertIsDisplayed()
+        composeRule.onNodeWithTag("voice_review_title_text").assertTextContains("Confira sua resposta")
+        composeRule.onNodeWithTag("transcript_recognized_text").assertTextContains("I'd like 2 coffees, please.")
+        composeRule.onNodeWithTag("transcript_spelled_out_text").performScrollTo().assertTextContains("two", substring = true)
+        composeRule.onNodeWithTag("transcript_original_text").performScrollTo().assertTextContains("I'd like 2 coffees, please.", substring = true)
+        composeRule.onNodeWithTag("semantic_match_badge").performScrollTo().assertTextContains("Resposta compatível")
+        composeRule.onNodeWithTag("review_reference_card").assertDoesNotExist()
 
-        // Tapping outside the review panel never sends or discards
+        // Tapping "Comparar com referência" reveals reference card on demand
+        composeRule.onNodeWithTag("toggle_compare_reference_btn").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("review_reference_card").performScrollTo().assertIsDisplayed()
+
+        // 4. Divergent REVIEWING state ("large tea" vs "two coffees"): displays reference card immediately;
+        //    tapping outside never sends; tapping Editar reveals editor; Confirm sends strictly once
+        voiceState = VoiceUiState(
+            sttAvailable = true,
+            captureState = VoiceCaptureState.REVIEWING,
+            draft = VoiceDraftState(
+                recordingId = 2L,
+                sessionId = "ui-sess",
+                turnRevision = 1,
+                finalTranscriptOriginal = "I'd like a large tea",
+                editedText = "I'd like a large tea",
+                alternatives = listOf("I'd like a large tea", "I'd like two coffees, please."),
+                expectedPhrase = suggestions.first().english,
+                expectedTranslationPt = suggestions.first().portuguese,
+                origin = VoiceResponseOrigin.SPOKEN_WITH_GUIDED_REFERENCE
+            )
+        )
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("review_reference_card").performScrollTo().assertIsDisplayed()
+
         composeRule.onNodeWithTag("outside_header_area").performClick()
         composeRule.waitForIdle()
         assertEquals(0, sentTurns)
         assertFalse(discarded)
-        composeRule.onNodeWithTag("transcript_review_panel").assertIsDisplayed()
 
-        // Edit inside TranscriptEditor -> still 0 turns sent until Confirm clicked
+        composeRule.onNodeWithTag("edit_transcript_button").performScrollTo().performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("transcript_review_editor").performScrollTo().performTextReplacement("I'd like a large latte please")
         composeRule.waitForIdle()
         assertEquals(0, sentTurns)
 
-        // Confirm explicitly -> sends strictly once with edited text
         composeRule.onNodeWithTag("confirm_transcript_button").performScrollTo().performClick()
         composeRule.waitForIdle()
         assertEquals(1, sentTurns)
@@ -334,53 +379,60 @@ class GuidedConversationUiTest {
     }
 
     @Test
-    fun `guided, assisted, and review panels render cleanly across all 3 universes, light-dark themes, and 1_6x fontScale`() {
+    fun `guided, assisted, free, and review panels render cleanly across 320-412dp widths, all 3 universes, light-dark themes, and 1_6x fontScale`() {
         val suggestions = listOf(
-            SuggestedReply("I'd like a large latte, please.", "Eu gostaria de um latte grande, por favor."),
+            SuggestedReply("I'd like two large lattes, please.", "Eu gostaria de dois lattes grandes, por favor."),
             SuggestedReply("Do you have oat milk?", "Vocês têm leite de aveia?")
         )
         val compiledCoffee = packLoader.loadScenario("daily_coffee_shop")
-        val assistedHints = com.example.data.dialogue.AssistedTurnHintsBuilder.build(
+        val assistedHints = AssistedTurnHintsBuilder.build(
             scenario = compiledCoffee,
             nodeId = compiledCoffee.initialNode,
             facts = emptyMap(),
             missions = emptyList()
         )
 
-        var configState by mutableStateOf(Triple(AppUniverse.HEROES, ThemePreference.LIGHT, ConversationMode.GUIDED))
+        data class MatrixCfg(
+            val width: Dp,
+            val universe: AppUniverse,
+            val theme: ThemePreference,
+            val mode: ConversationMode
+        )
+
+        var cfgState by mutableStateOf(MatrixCfg(320.dp, AppUniverse.HEROES, ThemePreference.LIGHT, ConversationMode.GUIDED))
         var captureState by mutableStateOf(VoiceCaptureState.IDLE)
 
         composeRule.setContent {
-            val (uni, theme, mode) = configState
             val baseDensity = LocalDensity.current
             CompositionLocalProvider(
                 LocalDensity provides Density(baseDensity.density, fontScale = 1.6f)
             ) {
-                FalaUpTheme(universe = uni, themePreference = theme) {
-                    Box(modifier = Modifier.width(360.dp)) {
+                FalaUpTheme(universe = cfgState.universe, themePreference = cfgState.theme) {
+                    Box(modifier = Modifier.width(cfgState.width)) {
                         RoleplayComposerTestWrapper(
                             uiState = RoleplayUiState(
                                 sessionId = "theme-sess",
                                 scenario = ScenarioCatalog.all.first(),
-                                conversationMode = mode,
+                                conversationMode = cfgState.mode,
                                 selectedGuidedPhrase = suggestions.first(),
                                 currentSuggestions = suggestions,
                                 assistedHints = assistedHints,
-                                showFullExamplesInAssisted = true
+                                showFullExamplesInAssisted = false
                             ),
                             voiceState = VoiceUiState(
                                 sttAvailable = true,
                                 captureState = captureState,
                                 draft = VoiceDraftState(
-                                    finalTranscriptOriginal = "I'd like a latte",
-                                    editedText = "I'd like a latte",
+                                    recordingId = 10L,
+                                    finalTranscriptOriginal = "I'd like 2 large lattes please",
+                                    editedText = "I'd like 2 large lattes please",
                                     expectedPhrase = suggestions.first().english
                                 )
                             ),
                             matchResult = GuidedPhraseMatcher.compare(
                                 scenario = compiledCoffee,
                                 expectedPhrase = suggestions.first().english,
-                                transcript = "I'd like a latte",
+                                transcript = "I'd like 2 large lattes please",
                                 currentNodeId = compiledCoffee.initialNode
                             )
                         )
@@ -390,25 +442,28 @@ class GuidedConversationUiTest {
         }
 
         val matrix = listOf(
-            Triple(AppUniverse.HEROES, ThemePreference.LIGHT, ConversationMode.GUIDED),
-            Triple(AppUniverse.RPG, ThemePreference.DARK, ConversationMode.ASSISTED),
-            Triple(AppUniverse.SPACE, ThemePreference.DARK, ConversationMode.FREE)
+            MatrixCfg(320.dp, AppUniverse.HEROES, ThemePreference.LIGHT, ConversationMode.GUIDED),
+            MatrixCfg(360.dp, AppUniverse.RPG, ThemePreference.DARK, ConversationMode.ASSISTED),
+            MatrixCfg(390.dp, AppUniverse.SPACE, ThemePreference.DARK, ConversationMode.FREE),
+            MatrixCfg(412.dp, AppUniverse.HEROES, ThemePreference.DARK, ConversationMode.GUIDED)
         )
         matrix.forEach { cfg ->
-            configState = cfg
+            cfgState = cfg
             captureState = VoiceCaptureState.IDLE
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("mode_selector_banner").performScrollTo().assertIsDisplayed()
-            when (cfg.third) {
+            when (cfg.mode) {
                 ConversationMode.GUIDED -> {
-                    composeRule.onNodeWithTag("guided_response_deck").performScrollTo().assertIsDisplayed()
+                    composeRule.onNodeWithTag("guided_orientation_panel").performScrollTo().assertIsDisplayed()
                     composeRule.onNodeWithTag("guided_speak_selected_btn").performScrollTo().assertIsDisplayed()
                 }
                 ConversationMode.ASSISTED -> {
                     composeRule.onNodeWithTag("assisted_hint_card").performScrollTo().assertIsDisplayed()
+                    composeRule.onNodeWithTag("roleplay_mic_button").performScrollTo().assertIsDisplayed()
                 }
                 ConversationMode.FREE -> {
                     composeRule.onNodeWithTag("roleplay_mic_button").performScrollTo().assertIsDisplayed()
+                    composeRule.onNodeWithTag("roleplay_ideas_button").performScrollTo().assertIsDisplayed()
                 }
             }
             captureState = VoiceCaptureState.REVIEWING
@@ -416,6 +471,93 @@ class GuidedConversationUiTest {
             composeRule.onNodeWithTag("transcript_review_panel").assertIsDisplayed()
             composeRule.onNodeWithTag("confirm_transcript_button").performScrollTo().assertIsDisplayed()
         }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp", sdk = [36])
+    fun `roleplay screen keeps chat history visible alongside bottom panel and isolates recording state`() {
+        val scenario = ScenarioCatalog.all.first()
+        val suggestions = listOf(
+            SuggestedReply("I'd like a large latte, please.", "Eu gostaria de um latte grande, por favor.")
+        )
+        val initialMessages = listOf(
+            ChatMessage(
+                id = "ai-1",
+                isUser = false,
+                textEn = "Welcome to Bean Street! What can I get for you today?",
+                translationPt = "Bem-vindo à Bean Street! O que posso servir para você hoje?"
+            )
+        )
+        var voiceState by mutableStateOf(VoiceUiState(sttAvailable = true))
+
+        composeRule.setContent {
+            FalaUpTheme(universe = AppUniverse.SPACE, themePreference = ThemePreference.LIGHT) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    RoleplayScreen(
+                        uiState = RoleplayUiState(
+                            sessionId = "screen-sess",
+                            scenario = scenario,
+                            messages = initialMessages,
+                            missions = listOf(MissionState(index = 0, titlePt = "Pedir uma bebida", completed = false, id = "m1", required = true)),
+                            conversationMode = ConversationMode.GUIDED,
+                            selectedGuidedPhrase = suggestions.first(),
+                            currentSuggestions = suggestions,
+                            currentNodeId = "ask_order"
+                        ),
+                        voiceState = voiceState,
+                        onSendTypedMessage = {},
+                        onConfirmVoiceDraft = { _, _ -> },
+                        onEvaluateVoiceDraftMatch = { null },
+                        onInputTextChange = {},
+                        onToggleInputMode = {},
+                        onSetInputMode = {},
+                        onSwitchConversationMode = {},
+                        onSelectGuidedPhrase = {},
+                        onToggleAssistedExamples = {},
+                        onToggleSpeed = {},
+                        onToggleSuggestions = {},
+                        onToggleTip = {},
+                        onToggleTranslation = {},
+                        onDismissCelebration = {},
+                        onSpeak = { _, _, _, _ -> },
+                        onStopSpeaking = {},
+                        onSyncVoiceContext = { _, _ -> },
+                        onStartListening = { _, _, _, _, _, _ -> },
+                        onFinishListeningAndWaitForFinal = {},
+                        onCancelListening = {},
+                        onDraftTextChange = {},
+                        onSelectAlternative = {},
+                        onDiscardVoiceDraft = {},
+                        onClearVoiceError = {},
+                        onSavePhrase = { _, _, _, _, _ -> },
+                        onConsumeAutoSpeak = {},
+                        onFinishAndEvaluate = {},
+                        onDiscardAndExit = {}
+                    )
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("roleplay_messages_list").assertIsDisplayed()
+        composeRule.onNodeWithTag("guided_orientation_panel").assertIsDisplayed()
+
+        // While LISTENING, chat stays visible and only VoiceRecordingPanel appears in bottom composer
+        voiceState = VoiceUiState(
+            sttAvailable = true,
+            captureState = VoiceCaptureState.LISTENING,
+            draft = VoiceDraftState(
+                recordingId = 1L,
+                partialTranscript = "I'd like a",
+                expectedPhrase = suggestions.first().english,
+                expectedTranslationPt = suggestions.first().portuguese
+            )
+        )
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("roleplay_messages_list").assertIsDisplayed()
+        composeRule.onNodeWithTag("voice_recording_panel").assertIsDisplayed()
+        composeRule.onNodeWithTag("recording_reference_phrase").assertIsDisplayed()
+        composeRule.onNodeWithTag("mode_selector_banner").assertDoesNotExist()
     }
 
     @Composable
